@@ -5,11 +5,12 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { CalendarPicker, DateRange } from '@/components/CalendarPicker';
-import { NoitMini, noitVariantForMood } from '@/components/NoitMini';
-import { PurpleBg } from '@/components/PurpleBg';
+import { PoofMini, poofVariantForIntensity, emberForIntensity } from '@/components/PoofMini';
+import { DarkBg } from '@/components/DarkBg';
 import { SessionDetailModal } from '@/components/SessionDetailModal';
 import { TabBar } from '@/components/TabBar';
 import { useAuthStore } from '@/lib/auth-store';
+import { palette } from '@/lib/theme';
 import { formatDuration } from '@/lib/format';
 import { useRecentSessions, useSessionStore } from '@/lib/session-store';
 import { deleteSession } from '@/lib/supabase-sessions';
@@ -117,7 +118,7 @@ export default function HistoryScreen() {
 
   const byRange = filterByRange(sessions, range, customRange);
   const filtered = modeTab === 'all' ? byRange : byRange.filter((s) => s.mode === modeTab);
-  const feedCount = byRange.filter((s) => s.mode === 'feed').length;
+  const feedCount = byRange.filter((s) => s.mode === 'chat').length;
   const breatheCount = byRange.filter((s) => s.mode === 'breathe').length;
   const rangeLabel = customRange
     ? `${fmt(customRange.start)} → ${fmt(customRange.end)}`
@@ -133,7 +134,7 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.screen}>
-      <PurpleBg />
+      <DarkBg />
 
       <CalendarPicker
         visible={calVisible}
@@ -174,7 +175,7 @@ export default function HistoryScreen() {
             </Pressable>
             <Pressable style={styles.addBtn} onPress={() => router.push('/session')}>
               <Svg width={18} height={18} viewBox="0 0 18 18" fill="none">
-                <Path d="M9 4v10M4 9h10" stroke="rgba(92,62,156,0.7)" strokeWidth={2} strokeLinecap="round" />
+                <Path d="M9 4v10M4 9h10" stroke="rgba(168,136,40,0.7)" strokeWidth={2} strokeLinecap="round" />
               </Svg>
             </Pressable>
           </View>
@@ -206,7 +207,7 @@ export default function HistoryScreen() {
 
         <View style={styles.modeTabs}>
           <ModeTabBtn label={`All ${byRange.length}`} active={modeTab === 'all'} onPress={() => setModeTab('all')} />
-          <ModeTabBtn label={`💬 Feed ${feedCount}`} active={modeTab === 'feed'} onPress={() => setModeTab('feed')} />
+          <ModeTabBtn label={`💬 Chat ${feedCount}`} active={modeTab === 'chat'} onPress={() => setModeTab('chat')} />
           <ModeTabBtn label={`🌬️ Breathe ${breatheCount}`} active={modeTab === 'breathe'} onPress={() => setModeTab('breathe')} />
           <Pressable
             style={[styles.trashTab, selectMode && styles.trashTabOn]}
@@ -215,7 +216,7 @@ export default function HistoryScreen() {
             <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
               <Path
                 d="M3 4h10M6.5 4V2.5h3V4M5 4l.6 9a1 1 0 001 .9h2.8a1 1 0 001-.9L11 4"
-                stroke={selectMode ? '#4A2A80' : 'rgba(255,255,255,0.85)'}
+                stroke={selectMode ? '#100A02' : 'rgba(255,255,255,0.85)'}
                 strokeWidth={1.6}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -231,7 +232,7 @@ export default function HistoryScreen() {
         <View style={styles.list}>
           {filtered.length === 0 ? (
             <PulseCard style={styles.emptyCard}>
-              <Text style={styles.emptyText}>No history yet. Your sessions with Noit will appear here.</Text>
+              <Text style={styles.emptyText}>No history yet. Your sessions with Poof will appear here.</Text>
             </PulseCard>
           ) : (
             filtered.map((s) => {
@@ -277,7 +278,7 @@ export default function HistoryScreen() {
                       <View style={styles.titleRow}>
                         <Text style={styles.modeIcon}>{isBreathe ? '🌬️' : '💬'}</Text>
                         <Text style={styles.itemTitle} numberOfLines={1}>
-                          {s.food || (isBreathe ? 'Breathing session' : 'Talked with Noit')}
+                          {s.cigarette_type || (isBreathe ? 'Breathing session' : 'Talked with Poof')}
                         </Text>
                       </View>
                       <Text style={styles.preview} numberOfLines={2}>
@@ -287,19 +288,19 @@ export default function HistoryScreen() {
                         <Text style={styles.dur}>{dur} · {time}</Text>
                       </View>
                     </View>
-                    {/* NoitMini mood indicator (before → after) */}
+                    {/* PoofMini intensity indicator (before → after) */}
                     <View style={styles.moodCol}>
-                      <NoitMini state={noitVariantForMood(s.mood_before)} size={26} />
+                      <PoofMini state={poofVariantForIntensity(s.intensity_before)} ember={emberForIntensity(s.intensity_before)} size={26} />
                       <Svg width={14} height={10} viewBox="0 0 14 10" fill="none" style={{ marginVertical: 2 }}>
                         <Path
                           d="M2 5 L11 5 M8 2 L11 5 L8 8"
-                          stroke="#7B5BA9"
+                          stroke={palette.gold}
                           strokeWidth={1.6}
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         />
                       </Svg>
-                      <NoitMini state={noitVariantForMood(s.mood_after)} size={32} />
+                      <PoofMini state={poofVariantForIntensity(s.intensity_after)} ember={emberForIntensity(s.intensity_after)} size={32} />
                     </View>
                   </Pressable>
                 </PulseCard>
@@ -323,7 +324,7 @@ function ModeTabBtn({ label, active, onPress }: { label: string; active: boolean
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#6A4AAC', overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: '#16100A', overflow: 'hidden' },
   scroll: { flex: 1 },
   header: {
     paddingHorizontal: 22, paddingTop: 60, paddingBottom: 16,
@@ -338,7 +339,7 @@ const styles = StyleSheet.create({
   rt: { paddingVertical: 4, paddingHorizontal: 7, borderRadius: 9 },
   rtOn: { backgroundColor: 'rgba(255,255,255,0.9)' },
   rtText: { fontSize: 10, fontWeight: '600', color: 'rgba(255,255,255,0.55)' },
-  rtTextOn: { color: '#4A2A80' },
+  rtTextOn: { color: '#100A02' },
   calBtn: {
     width: 32, height: 32, borderRadius: 10,
     backgroundColor: 'rgba(255,255,255,0.14)',
@@ -373,7 +374,7 @@ const styles = StyleSheet.create({
     borderColor: 'white',
   },
   modeTabText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
-  modeTabTextOn: { color: '#4A2A80' },
+  modeTabTextOn: { color: '#100A02' },
   trashTab: {
     width: 34, height: 34,
     borderRadius: 14,
@@ -390,7 +391,7 @@ const styles = StyleSheet.create({
   modeIcon: { fontSize: 14 },
   monthLabel: {
     paddingHorizontal: 22, paddingBottom: 14,
-    fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.42)',
+    fontSize: 12, fontWeight: '600', color: 'rgba(245,238,216,0.42)',
     letterSpacing: 1.5, textTransform: 'uppercase',
   },
   list: { paddingHorizontal: 18, gap: 10 },
@@ -401,19 +402,19 @@ const styles = StyleSheet.create({
   },
   date: {
     width: 44, height: 44, borderRadius: 14,
-    backgroundColor: 'rgba(92,62,156,0.12)',
+    backgroundColor: 'rgba(168,136,40,0.12)',
     alignItems: 'center', justifyContent: 'center',
   },
-  dN: { fontSize: 16, fontWeight: '700', color: '#5C3E9C', lineHeight: 18 },
-  dL: { fontSize: 9, fontWeight: '600', color: 'rgba(92,62,156,0.6)', textTransform: 'uppercase' },
+  dN: { fontSize: 16, fontWeight: '700', color: '#A88828', lineHeight: 18 },
+  dL: { fontSize: 9, fontWeight: '600', color: 'rgba(168,136,40,0.6)', textTransform: 'uppercase' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  itemTitle: { fontSize: 14, fontWeight: '600', color: '#2B1A52', textTransform: 'capitalize' },
-  preview: { fontSize: 12.5, color: 'rgba(43,26,82,0.52)', marginTop: 3, lineHeight: 17 },
+  itemTitle: { fontSize: 14, fontWeight: '600', color: '#2C1E0C', textTransform: 'capitalize' },
+  preview: { fontSize: 12.5, color: 'rgba(44,30,12,0.52)', marginTop: 3, lineHeight: 17 },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
-  dur: { fontSize: 11, color: 'rgba(43,26,82,0.4)', fontWeight: '500' },
+  dur: { fontSize: 11, color: 'rgba(44,30,12,0.4)', fontWeight: '500' },
   moodCol: { alignItems: 'center', justifyContent: 'center', minWidth: 38 },
   emptyCard: { backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 22, padding: 30, alignItems: 'center' },
-  emptyText: { color: 'rgba(43,26,82,0.6)', fontSize: 14, textAlign: 'center', lineHeight: 21 },
+  emptyText: { color: 'rgba(44,30,12,0.6)', fontSize: 14, textAlign: 'center', lineHeight: 21 },
   selectBar: {
     marginHorizontal: 18,
     marginBottom: 10,
@@ -445,20 +446,20 @@ const styles = StyleSheet.create({
   itemSelected: {
     backgroundColor: 'rgba(255,255,255,0.98)',
     borderWidth: 2,
-    borderColor: '#7B5BA9',
+    borderColor: '#D4AF5A',
   },
   checkbox: {
     width: 22,
     height: 22,
     borderRadius: 7,
     borderWidth: 1.8,
-    borderColor: 'rgba(92,62,156,0.35)',
+    borderColor: 'rgba(168,136,40,0.35)',
     backgroundColor: 'white',
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkboxOn: {
-    backgroundColor: '#7B5BA9',
-    borderColor: '#7B5BA9',
+    backgroundColor: '#D4AF5A',
+    borderColor: '#D4AF5A',
   },
 });

@@ -20,28 +20,28 @@ interface Template {
 const DAILY_BY_WEEKDAY: Record<number, Template[]> = {
   // Sunday — gentle weekend check-in
   0: [
-    { title: '🌊 Sunday check-in', message: "How's the weekend feeling, {name}? A few minutes with me?" },
-    { title: '💜 Rest day', message: 'No pressure today. I just wanted to say hi.' },
+    { title: '💨 Sunday check-in', message: "How's the weekend going, {name}? I'm here if a craving hits." },
+    { title: '✨ Rest day', message: 'No pressure today. Just wanted to say hi.' },
   ],
   // Monday — motivational kickoff
   1: [
-    { title: '✦ Fresh week, {name}', message: 'New week, same Noit. Want to start it with a session?' },
-    { title: '🔥 Streak day', message: "You're at {streak} days. Keep the spark going." },
+    { title: '✦ Fresh week, {name}', message: 'New week, same me. Next time the urge shows up, tap in.' },
+    { title: '🔥 Streak day', message: "You're at {streak} days. Keep the streak going." },
   ],
   // Tuesday — breath suggestion
   2: [
-    { title: '🌬️ Just breathe', message: '5 minutes of breath. That\'s all. Want to try?' },
-    { title: '💜 Quick pause', message: 'No words needed today — just breath with me?' },
+    { title: '🌬️ Just breathe', message: '5 minutes of breath when the craving hits. Want to try?' },
+    { title: '✨ Quick pause', message: 'No words needed today — just breathe with me?' },
   ],
   // Wednesday — midweek motivation
   3: [
     { title: '✦ Halfway there', message: 'Wednesday hits different. How are you holding up, {name}?' },
-    { title: '🌊 Midweek mood', message: "What's been the loudest feeling this week?" },
+    { title: '💨 Midweek check', message: "What's been setting off the cravings this week?" },
   ],
   // Thursday — breath suggestion
   4: [
-    { title: '🌬️ Breath break', message: 'Thursday tension? Let\'s breathe through it together.' },
-    { title: '💜 Slow down', message: 'A few breaths can shift a whole afternoon.' },
+    { title: '🌬️ Breath break', message: "Thursday tension? Let's breathe through the urge together." },
+    { title: '✨ Slow down', message: 'A few breaths can take the edge off a craving.' },
   ],
   // Friday — motivation
   5: [
@@ -50,28 +50,28 @@ const DAILY_BY_WEEKDAY: Record<number, Template[]> = {
   ],
   // Saturday — gentle check-in
   6: [
-    { title: '🌊 Weekend with me', message: "Saturday's a good day to slow down. Talk to me?" },
-    { title: '💜 No agenda', message: 'Just here whenever you want. No rush.' },
+    { title: '💨 Weekend with me', message: "Saturdays can be tough — I'm one tap away if you need." },
+    { title: '✨ No agenda', message: 'Just here whenever you want. No rush.' },
   ],
 };
 
 /** Streak milestone templates — keyed by streak day. */
 const STREAK_MILESTONES: Record<number, Template> = {
-  3: { title: '🔥 3 days!', message: "You showed up 3 days in a row, {name}. That's the spark." },
-  7: { title: '✦ One week strong', message: '7 days with me. A real rhythm. Proud of you.' },
+  3: { title: '🔥 3 days!', message: "You leaned on me 3 days in a row, {name}. That's a start." },
+  7: { title: '✦ One week strong', message: '7 days riding out the cravings with me. Real rhythm.' },
   14: { title: '🔥 Two weeks', message: "14 days — this isn't a fluke. This is you." },
-  30: { title: '✦ 30 days', message: 'A full month, {name}. You haven\'t needed me as much lately — that\'s the point. 🌿' },
-  60: { title: '🔥 Sixty', message: '60 days. The craving knocks less. You opened the door anyway.' },
-  100: { title: '✦ One hundred', message: '100 days. I have no words. Just gratitude.' },
+  30: { title: '✦ 30 days', message: "A full month, {name}. You're meeting the urge instead of running on autopilot. 🌿" },
+  60: { title: '🔥 Sixty', message: '60 days. The craving still knocks — you just answer it differently now.' },
+  100: { title: '✦ One hundred', message: '100 days. I have no words. Just respect.' },
 };
 
 const STREAK_DAYS = [3, 7, 14, 30, 60, 100];
 
 /** Return-from-inactivity templates (3+ days no session). */
 const RETURN_TEMPLATES: Template[] = [
-  { title: '🌊 Hey, it\'s been a minute', message: "No pressure, {name} — Noit's here whenever you want." },
-  { title: '💜 Still here', message: "It's been {days} days. The door's open." },
-  { title: '✦ Missing you', message: 'Whenever you\'re ready. No catch-up needed.' },
+  { title: "💨 Hey, it's been a minute", message: "No pressure, {name} — I'm here whenever a craving hits." },
+  { title: '✨ Still here', message: "It's been {days} days. The door's open." },
+  { title: '✦ Whenever you need', message: "No catch-up needed. Just tap in next time the urge shows up." },
 ];
 
 interface TokenContext {

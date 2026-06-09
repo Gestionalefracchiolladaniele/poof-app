@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 
-import { NoitMini, noitVariantForMood } from '@/components/NoitMini';
+import { PoofMini, poofVariantForIntensity } from '@/components/PoofMini';
 import { useAuthStore } from '@/lib/auth-store';
+import { palette } from '@/lib/theme';
 import { fetchTodayMood, upsertDailyMood } from '@/lib/supabase-sessions';
 import { useSyncPulse } from '@/lib/use-pulse';
-import type { Mood } from '@/types';
+import type { Intensity, Mood } from '@/types';
 
 const MOOD_OPTIONS: { mood: Mood; label: string }[] = [
   { mood: 1, label: 'Low' },
@@ -16,7 +17,7 @@ const MOOD_OPTIONS: { mood: Mood; label: string }[] = [
   { mood: 5, label: 'Great' },
 ];
 
-function AnimatedMoodNoit({ mood, selected }: { mood: Mood; selected: boolean }) {
+function AnimatedMoodPoof({ mood, selected }: { mood: Mood; selected: boolean }) {
   // base pulse from shared clock — same as all home cards
   const sharedPulse = useSyncPulse();
   // local override for select pop
@@ -39,7 +40,7 @@ function AnimatedMoodNoit({ mood, selected }: { mood: Mood; selected: boolean })
 
   return (
     <Animated.View style={animStyle}>
-      <NoitMini state={noitVariantForMood(mood)} size={36} />
+      <PoofMini state={poofVariantForIntensity(mood as Intensity)} size={40} />
     </Animated.View>
   );
 }
@@ -74,7 +75,7 @@ export function MoodCheckin({ flat }: { flat?: boolean }) {
               onPress={() => pick(o.mood)}
               style={[styles.emojiBtn, sel && styles.emojiBtnSel]}
             >
-              <AnimatedMoodNoit mood={o.mood} selected={sel} />
+              <AnimatedMoodPoof mood={o.mood} selected={sel} />
             </Pressable>
           );
         })}
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#2B1A52',
+    color: palette.textOnCard,
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -117,19 +118,19 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 16,
-    backgroundColor: 'rgba(92,62,156,0.06)',
+    backgroundColor: 'rgba(168,136,40,0.08)',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   emojiBtnSel: {
-    backgroundColor: 'rgba(123,91,169,0.18)',
+    backgroundColor: 'rgba(212,175,90,0.18)',
     borderWidth: 1.5,
-    borderColor: '#7B5BA9',
+    borderColor: palette.gold,
   },
-  emoji: { fontSize: 26 },
   savedLabel: {
     fontSize: 12,
-    color: '#7B5BA9',
+    color: palette.goldDark,
     fontWeight: '600',
     textAlign: 'center',
     marginTop: 10,

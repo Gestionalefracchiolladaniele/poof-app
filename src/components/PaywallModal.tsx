@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { Noit } from '@/components/Noit';
-import { PurpleBg } from '@/components/PurpleBg';
+import { Poof } from '@/components/Poof';
+import { DarkBg } from '@/components/DarkBg';
+import { palette } from '@/lib/theme';
 
 type Plan = 'annual' | 'monthly';
 
@@ -13,9 +14,9 @@ const PLANS: Record<Plan, { name: string; desc: string; price: string; per: stri
 };
 
 const PERKS = [
-  'Unlimited daily sessions with Noit',
-  'Deep mood insights & weekly reports',
-  'Personalized Noit color & name',
+  'Unlimited daily sessions with Poof',
+  'Deep craving insights & weekly reports',
+  'Personalized Poof companion',
 ];
 
 interface PaywallSheetProps {
@@ -38,16 +39,16 @@ function PaywallSheet({ onStart, onBack, saving = false }: PaywallSheetProps) {
           </Pressable>
         )}
         <View style={styles.heroLabel}>
-          <Text style={styles.heroLabelText}>✦ Noit Premium</Text>
+          <Text style={styles.heroLabelText}>✦ Poof Premium</Text>
         </View>
-        <View style={{ marginTop: 6 }}>
-          <Noit state="happy" size={150} crown />
+        <View style={{ marginTop: 2 }}>
+          <Poof state="happy" size={88} />
         </View>
       </View>
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>
-          Unlock <Text style={styles.cardTitleEm}>full Noit</Text>
+          Unlock <Text style={styles.cardTitleEm}>full Poof</Text>
         </Text>
         <Text style={styles.cardSub}>Start free for 7 days. Cancel anytime.</Text>
 
@@ -89,7 +90,7 @@ function PaywallSheet({ onStart, onBack, saving = false }: PaywallSheetProps) {
             <View key={p} style={styles.perkRow}>
               <View style={styles.perkDot}>
                 <Svg width={12} height={12} viewBox="0 0 12 12" fill="none">
-                  <Path d="M2 6l3 3 5-5" stroke="#7B5BA9" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                  <Path d="M2 6l3 3 5-5" stroke={palette.gold} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
                 </Svg>
               </View>
               <Text style={styles.perkText}>{p}</Text>
@@ -114,8 +115,8 @@ interface PaywallModalProps {
 export function PaywallModal({ visible, onClose }: PaywallModalProps) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#6A4AAC', overflow: 'hidden' }}>
-        <PurpleBg />
+      <View style={{ flex: 1, backgroundColor: palette.bgPrimary, overflow: 'hidden' }}>
+        <DarkBg />
         <PaywallSheet onStart={onClose} onBack={onClose} />
       </View>
     </Modal>
@@ -126,9 +127,9 @@ export { PaywallSheet };
 
 const styles = StyleSheet.create({
   hero: {
-    height: 270,
+    height: 268,
     alignItems: 'center',
-    paddingTop: 60,
+    paddingTop: 52,
   },
   backBtn: {
     position: 'absolute',
@@ -160,56 +161,57 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.9)',
   },
   card: {
-    backgroundColor: 'rgba(255,255,255,0.94)',
+    backgroundColor: 'rgba(22,17,8,0.55)',
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     borderTopWidth: 1,
-    borderColor: 'rgba(255,255,255,0.7)',
+    borderColor: 'rgba(212,175,90,0.28)',
     paddingHorizontal: 22,
-    paddingTop: 22,
-    paddingBottom: 36,
+    paddingTop: 18,
+    paddingBottom: 28,
     flex: 1,
   },
   cardTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
-    color: '#2B1A52',
+    color: palette.textOnDark,
     textAlign: 'center',
-    lineHeight: 30,
+    lineHeight: 28,
   },
-  cardTitleEm: { color: '#7B5BA9' },
+  cardTitleEm: { color: palette.gold },
   cardSub: {
-    fontSize: 13.5,
-    color: 'rgba(43,26,82,0.52)',
+    fontSize: 13,
+    color: palette.textOnDarkMuted,
     textAlign: 'center',
-    marginTop: 6,
+    marginTop: 5,
   },
-  plans: { marginTop: 18, gap: 10 },
+  plans: { marginTop: 14, gap: 9 },
   plan: {
     borderWidth: 1.5,
-    borderColor: 'rgba(155,125,200,0.2)',
-    borderRadius: 18,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
+    borderColor: 'rgba(212,175,90,0.45)',
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    backgroundColor: 'rgba(255,255,255,0.94)',
     position: 'relative',
   },
   planSelected: {
-    borderColor: '#7B5BA9',
-    backgroundColor: 'rgba(123,91,169,0.08)',
+    borderColor: palette.gold,
+    borderWidth: 2,
+    backgroundColor: '#FFFFFF',
   },
-  planName: { fontSize: 15, fontWeight: '600', color: '#2B1A52' },
-  planDesc: { fontSize: 12, color: 'rgba(43,26,82,0.5)', marginTop: 2 },
-  planPrice: { fontSize: 17, fontWeight: '700', color: '#5C3E9C' },
-  planPer: { fontSize: 12, fontWeight: '400', color: 'rgba(43,26,82,0.5)' },
+  planName: { fontSize: 15, fontWeight: '600', color: palette.textOnCard },
+  planDesc: { fontSize: 12, color: 'rgba(44,30,12,0.5)', marginTop: 2 },
+  planPrice: { fontSize: 17, fontWeight: '700', color: palette.goldDark },
+  planPer: { fontSize: 12, fontWeight: '400', color: 'rgba(44,30,12,0.5)' },
   badge: {
     position: 'absolute',
     top: -10,
     right: 16,
-    backgroundColor: '#7B5BA9',
+    backgroundColor: palette.gold,
     paddingVertical: 3,
     paddingHorizontal: 10,
     borderRadius: 10,
@@ -218,38 +220,38 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.5,
-    color: 'white',
+    color: palette.onGold,
     textTransform: 'uppercase',
   },
-  perks: { marginTop: 18, gap: 8 },
+  perks: { marginTop: 14, gap: 7 },
   perkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   perkDot: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: 'rgba(92,62,156,0.1)',
+    backgroundColor: 'rgba(212,175,90,0.18)',
     borderWidth: 1,
-    borderColor: 'rgba(92,62,156,0.2)',
+    borderColor: 'rgba(212,175,90,0.4)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  perkText: { fontSize: 13.5, color: 'rgba(43,26,82,0.78)' },
+  perkText: { fontSize: 13.5, color: 'rgba(245,238,216,0.85)' },
   btnCta: {
-    marginTop: 16,
-    paddingVertical: 18,
-    backgroundColor: '#7B5BA9',
+    marginTop: 14,
+    paddingVertical: 16,
+    backgroundColor: palette.gold,
     borderRadius: 22,
     alignItems: 'center',
-    shadowColor: '#7B5BA9',
+    shadowColor: palette.gold,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.4,
     shadowRadius: 30,
     elevation: 8,
   },
-  btnCtaText: { color: 'white', fontSize: 17, fontWeight: '700' },
+  btnCtaText: { color: palette.onGold, fontSize: 17, fontWeight: '700' },
   legal: {
     fontSize: 11,
-    color: 'rgba(43,26,82,0.4)',
+    color: 'rgba(245,238,216,0.4)',
     textAlign: 'center',
     lineHeight: 17,
     marginTop: 10,

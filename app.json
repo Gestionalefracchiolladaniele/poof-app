@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Cartomanzia",
-    "slug": "cartomanzia",
+    "name": "Poof",
+    "slug": "poof-app",
     "owner": "praticantisokagakkai",
     "version": "1.0.0",
     "extra": {
       "eas": {
-        "projectId": "c3a711e8-1d8a-496d-9db3-4a2139c6c322"
+        "projectId": "1b4466d1-c228-4ca8-b966-098a575a6e00"
       }
     },
-    "scheme": "cartomanzia",
+    "scheme": "poof",
     "platforms": [
       "ios",
       "android",

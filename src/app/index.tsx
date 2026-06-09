@@ -1,14 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Dimensions, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import * as WebBrowser from 'expo-web-browser';
-import { makeRedirectUri } from 'expo-auth-session';
+import {
+  GoogleSignin,
+  statusCodes,
+} from '@react-native-google-signin/google-signin';
 
-import { Noit } from '@/components/Noit';
-import { PurpleBg } from '@/components/PurpleBg';
+import { Poof } from '@/components/Poof';
+import { DarkBg } from '@/components/DarkBg';
+import { palette } from '@/lib/theme';
 import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
+
+// Native Google Sign-In needs the *Web* OAuth client id to mint an idToken that
+// Supabase can verify. The Android client id is matched implicitly by package
+// name + SHA-1 in the Google Cloud Console, so it isn't referenced here.
+const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
 const { width, height } = Dimensions.get('window');
 
@@ -23,44 +33,63 @@ const STARS = Array.from({ length: 24 }, (_, i) => ({
 export default function AuthScreen() {
   const [signingIn, setSigningIn] = useState(false);
 
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    GoogleSignin.configure({
+      webClientId: WEB_CLIENT_ID,
+      iosClientId: IOS_CLIENT_ID || undefined,
+      // We only need identity; an idToken is enough for Supabase.
+      offlineAccess: false,
+    });
+  }, []);
+
+  // Web keeps the browser-redirect OAuth flow; native uses the Google sheet.
+  const handleWebLogin = async () => {
+    const redirectTo =
+      typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8081';
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo },
+    });
+    if (error) Alert.alert('Sign-in error', error.message);
+  };
+
+  const handleNativeLogin = async () => {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    const response = await GoogleSignin.signIn();
+
+    // google-signin v13+ wraps the payload in { type, data }
+    const idToken =
+      (response as any)?.data?.idToken ?? (response as any)?.idToken ?? null;
+    if (!idToken) {
+      Alert.alert('Sign-in error', 'No idToken returned from Google.');
+      return;
+    }
+
+    const { error } = await supabase.auth.signInWithIdToken({
+      provider: 'google',
+      token: idToken,
+    });
+    if (error) Alert.alert('Sign-in error', error.message);
+  };
+
   const handleLogin = async () => {
     if (signingIn) return;
     setSigningIn(true);
     try {
-      const redirectTo =
-        Platform.OS === 'web'
-          ? typeof window !== 'undefined'
-            ? window.location.origin
-            : 'http://localhost:8081'
-          : makeRedirectUri({ scheme: 'noit', path: 'auth/callback' });
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo, skipBrowserRedirect: Platform.OS !== 'web' },
-      });
-      if (error) {
-        Alert.alert('Sign-in error', error.message);
-        return;
-      }
-
-      if (Platform.OS !== 'web' && data.url) {
-        const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-        if (result.type === 'success') {
-          const raw = result.url.includes('#')
-            ? result.url.split('#')[1]
-            : result.url.split('?')[1] ?? '';
-          const params = new URLSearchParams(raw);
-          const accessToken = params.get('access_token');
-          const refreshToken = params.get('refresh_token');
-          if (accessToken) {
-            await supabase.auth.setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken ?? '',
-            });
-          }
-        }
+      if (Platform.OS === 'web') {
+        await handleWebLogin();
+      } else {
+        await handleNativeLogin();
       }
     } catch (e: any) {
+      // Swallow the expected cancel/in-progress codes; surface real errors.
+      if (
+        e?.code === statusCodes.SIGN_IN_CANCELLED ||
+        e?.code === statusCodes.IN_PROGRESS
+      ) {
+        return;
+      }
       Alert.alert('Error', e?.message ?? 'Sign-in failed');
     } finally {
       setSigningIn(false);
@@ -69,7 +98,7 @@ export default function AuthScreen() {
 
   return (
     <View style={styles.screen}>
-      <PurpleBg />
+      <DarkBg />
 
       <Svg style={StyleSheet.absoluteFillObject} width={width} height={height} pointerEvents="none">
         {STARS.map((s) => (
@@ -79,16 +108,15 @@ export default function AuthScreen() {
 
       <View style={styles.content}>
         <View style={styles.noitWrap}>
-          <Noit state="happy" size={180} />
+          <Poof state="happy" size={150} />
         </View>
 
         <Text style={styles.eyebrow}>Welcome</Text>
         <Text style={styles.headline}>
-          Meet <Text style={styles.headlineEm}>Noit</Text>.
+          Meet <Text style={styles.headlineEm}>Poof</Text>.
         </Text>
         <Text style={styles.sub}>
-          Your daily companion for emotional cravings.{'\n'}A 10-minute ritual to check in with
-          yourself.
+          Your companion for cigarette cravings.{'\n'}A few minutes to ride out the urge — Poof, the craving's gone.
         </Text>
 
         <View style={styles.actions}>
@@ -121,7 +149,7 @@ export default function AuthScreen() {
           </Pressable>
 
           <Text style={styles.legal}>
-            By continuing you agree to our Terms & Privacy.{'\n'}Noit is for adults 18+.
+            By continuing you agree to our Terms & Privacy.{'\n'}Poof is for adults 18+ · a wellness companion, not a medical program.
           </Text>
         </View>
       </View>
@@ -132,7 +160,7 @@ export default function AuthScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#5C3E9C',
+    backgroundColor: '#16100A',
     overflow: 'hidden',
     alignItems: 'center',
   },
@@ -153,7 +181,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 2.5,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.52)',
+    color: 'rgba(245,238,216,0.55)',
     marginTop: 18,
   },
   headline: {
@@ -197,13 +225,13 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   btnGoogleText: {
-    color: '#4A2A80',
+    color: '#100A02',
     fontSize: 16,
     fontWeight: '700',
   },
   legal: {
     fontSize: 11.5,
-    color: 'rgba(255,255,255,0.42)',
+    color: 'rgba(245,238,216,0.42)',
     textAlign: 'center',
     lineHeight: 17,
   },

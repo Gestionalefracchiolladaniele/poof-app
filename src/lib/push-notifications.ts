@@ -80,8 +80,8 @@ export async function scheduleDailySessionReminder(timeStr: string): Promise<boo
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: '🌊 Noit is waiting',
-      body: "Ready for today's session? It's just 10 minutes.",
+      title: '💨 Poof is here',
+      body: 'Next time a craving hits, tap in — just a few minutes.',
       data: { type: 'session_reminder' },
       sound: true,
     },
@@ -93,6 +93,41 @@ export async function scheduleDailySessionReminder(timeStr: string): Promise<boo
   });
 
   return true;
+}
+
+/**
+ * Schedule one daily reminder per time in `times` (each "HH:MM").
+ * Wipes all existing session reminders first, then schedules the new set.
+ * Returns the count actually scheduled (invalid times skipped).
+ */
+export async function scheduleDailySessionReminders(times: string[]): Promise<number> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  for (const n of scheduled) {
+    if ((n.content.data as any)?.type === 'session_reminder') {
+      await Notifications.cancelScheduledNotificationAsync(n.identifier);
+    }
+  }
+
+  let count = 0;
+  for (const timeStr of times) {
+    const parsed = parseTime(timeStr);
+    if (!parsed) continue;
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: '💨 Poof is here',
+        body: 'Next time a craving hits, tap in — just a few minutes.',
+        data: { type: 'session_reminder' },
+        sound: true,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour: parsed.hour,
+        minute: parsed.minute,
+      },
+    });
+    count++;
+  }
+  return count;
 }
 
 export async function cancelSessionReminder(): Promise<void> {

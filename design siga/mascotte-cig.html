@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mascotte — Sigaretta</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+  height: 100%;
+  background: #0F0A06;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Sans', sans-serif;
+  padding: 60px 40px;
+  min-height: 100vh;
+}
+.bg-glow {
+  position: fixed;
+  width: 700px; height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212,175,90,0.13) 0%, rgba(180,110,20,0.05) 45%, transparent 68%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.label {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 4px; text-transform: uppercase;
+  color: rgba(212,175,90,0.5);
+  margin-bottom: 48px;
+}
+
+/* ── Animations ── */
+@keyframes float    { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+@keyframes blink    { 0%,85%,100%{transform:scaleY(1)} 90%{transform:scaleY(3)} }
+@keyframes tipPulse { 0%,100%{opacity:.82} 50%{opacity:1} }
+@keyframes smokeUp  {
+  0%   { opacity:0; transform:translate(0,0) scale(.4) }
+  22%  { opacity:.7 }
+  100% { opacity:0; transform:translate(var(--tx,0px),-115px) scale(2.6) rotate(var(--rot,6deg)) }
+}
+@keyframes smkFade  { 0%,32%,100%{opacity:0} 55%,80%{opacity:1} }
+@keyframes smileFade{ 0%,32%,100%{opacity:1} 55%,80%{opacity:0} }
+
+.char-float  { animation: float 4.2s ease-in-out infinite; }
+.tip-glow    { animation: tipPulse 2.2s ease-in-out infinite; }
+.lid-l       { animation: blink 5.5s ease-in-out infinite; transform-origin: 72px 183px; }
+.lid-r       { animation: blink 5.5s ease-in-out infinite; transform-origin: 108px 183px; }
+.mouth-smirk { animation: smileFade 3.8s ease-in-out infinite; }
+.mouth-o     { animation: smkFade   3.8s ease-in-out infinite; }
+.s1 { animation: smokeUp 3.2s ease-out infinite;        --tx:10px; --rot:5deg; }
+.s2 { animation: smokeUp 3.2s 1.05s ease-out infinite; --tx:-9px; --rot:-7deg; }
+.s3 { animation: smokeUp 3.2s 2.1s ease-out infinite;  --tx:4px;  --rot:3deg; }
+
+/* ── Palette ── */
+.palette-section { margin-top: 64px; text-align: center; }
+.pal-title {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: rgba(255,255,255,0.2); margin-bottom: 22px;
+}
+.palette { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.swatch  { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sw-color { width: 60px; height: 60px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.07); }
+.sw-name  { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: rgba(255,255,255,0.3); }
+.sw-hex   { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="label">Mascotte · Sigaretta</div>
+
+<svg width="180" height="396" viewBox="0 0 180 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="smk" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="bodyShadow" x="-20%" y="-2%" width="145%" height="110%">
+      <feDropShadow dx="4" dy="2" stdDeviation="5" flood-color="rgba(0,0,0,0.3)"/>
+    </filter>
+
+    <!-- White cigarette body — realistic cylinder gradient -->
+    <linearGradient id="bodyG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#FFFFFF"/>
+      <stop offset="10%"  stop-color="#F9F5EF"/>
+      <stop offset="55%"  stop-color="#EDE5D8"/>
+      <stop offset="100%" stop-color="#D4C8B4"/>
+    </linearGradient>
+
+    <!-- Gold band -->
+    <linearGradient id="goldG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#F8E898"/>
+      <stop offset="48%"  stop-color="#D4AF5A"/>
+      <stop offset="100%" stop-color="#A88828"/>
+    </linearGradient>
+
+    <!-- Filter: realistic cork/orange gradient -->
+    <linearGradient id="filtG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#E8A865"/>
+      <stop offset="38%"  stop-color="#CC8038"/>
+      <stop offset="100%" stop-color="#8C5018"/>
+    </linearGradient>
+    <linearGradient id="filtGV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="rgba(255,255,255,0.12)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.1)"/>
+    </linearGradient>
+
+    <!-- Filter crosshatch texture -->
+    <pattern id="filtTex" x="0" y="0" width="5" height="5" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="5" x2="5" y2="0" stroke="rgba(80,35,0,0.13)" stroke-width="0.9"/>
+      <line x1="-1" y1="1" x2="1" y2="-1" stroke="rgba(80,35,0,0.13)" stroke-width="0.9"/>
+    </pattern>
+
+    <!-- Ember -->
+    <linearGradient id="embG" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%"   stop-color="#CC1800"/>
+      <stop offset="50%"  stop-color="#FF4E0C"/>
+      <stop offset="100%" stop-color="#FFBE50"/>
+    </linearGradient>
+    <radialGradient id="embAura" cx="50%" cy="60%" r="50%">
+      <stop offset="0%"   stop-color="rgba(255,110,20,.5)"/>
+      <stop offset="100%" stop-color="rgba(255,60,0,0)"/>
+    </radialGradient>
+  </defs>
+
+  <g class="char-float">
+
+    <!-- Shadow on ground -->
+    <ellipse cx="90" cy="434" rx="48" ry="7" fill="rgba(212,175,90,0.12)"/>
+
+    <!-- Smoke wisps -->
+    <g class="s1" style="transform-origin:90px 62px">
+      <ellipse cx="90" cy="44" rx="10" ry="10" fill="rgba(215,215,215,.45)" filter="url(#smk)"/>
+    </g>
+    <g class="s2" style="transform-origin:90px 62px">
+      <ellipse cx="84" cy="38" rx="7" ry="7" fill="rgba(195,195,195,.32)" filter="url(#smk)"/>
+    </g>
+    <g class="s3" style="transform-origin:90px 62px">
+      <ellipse cx="97" cy="50" rx="8" ry="8" fill="rgba(230,230,230,.25)" filter="url(#smk)"/>
+    </g>
+
+    <!-- Ember glow halo -->
+    <ellipse cx="90" cy="74" rx="30" ry="22" fill="url(#embAura)" class="tip-glow"/>
+
+    <!-- Ember tip -->
+    <rect x="72" y="59" width="36" height="24" rx="10" fill="url(#embG)" filter="url(#glow)" class="tip-glow"/>
+    <ellipse cx="90" cy="59" rx="18" ry="6" fill="rgba(255,210,90,.5)"/>
+
+    <!-- ── BODY (white realistic) ── -->
+    <rect x="54" y="81" width="72" height="274" rx="13" fill="url(#bodyG)" filter="url(#bodyShadow)"/>
+    <!-- Left highlight (bright cylinder edge) -->
+    <rect x="57" y="83" width="7" height="270" rx="3.5" fill="rgba(255,255,255,0.75)"/>
+    <!-- Subtle paper wrap lines -->
+    <line x1="54" y1="118" x2="126" y2="118" stroke="rgba(175,160,135,.28)" stroke-width=".8"/>
+    <line x1="54" y1="155" x2="126" y2="155" stroke="rgba(175,160,135,.28)" stroke-width=".8"/>
+    <line x1="54" y1="192" x2="126" y2="192" stroke="rgba(175,160,135,.28)" stroke-width=".8"/>
+    <line x1="54" y1="229" x2="126" y2="229" stroke="rgba(175,160,135,.28)" stroke-width=".8"/>
+    <line x1="54" y1="266" x2="126" y2="266" stroke="rgba(175,160,135,.28)" stroke-width=".8"/>
+    <line x1="54" y1="303" x2="126" y2="303" stroke="rgba(175,160,135,.28)" stroke-width=".8"/>
+    <line x1="54" y1="340" x2="126" y2="340" stroke="rgba(175,160,135,.28)" stroke-width=".8"/>
+
+    <!-- ── FACE ── -->
+
+    <!-- Blush cheeks (warm amber tint on white skin) -->
+    <ellipse cx="62"  cy="212" rx="10" ry="6" fill="rgba(220,120,60,.2)"/>
+    <ellipse cx="118" cy="212" rx="10" ry="6" fill="rgba(220,120,60,.2)"/>
+
+    <!-- Left eye: gold iris, dark pupil -->
+    <ellipse cx="72"  cy="193" rx="13" ry="10" fill="#D4AF5A"/>
+    <ellipse cx="72"  cy="194" rx="8"  ry="6.5" fill="#1C1005"/>
+    <ellipse cx="69"  cy="190"  rx="3"  ry="3"   fill="rgba(255,255,255,.72)"/>
+    <!-- Left eyelid (warm dark, half-closed cool) -->
+    <rect class="lid-l" x="59" y="184" width="26" height="12" rx="5" fill="#2C1E0C"/>
+    <!-- Gold lid-line -->
+    <path d="M 59 196 Q 72 202 85 196" stroke="#D4AF5A" stroke-width="1.7" fill="none" stroke-linecap="round" opacity=".75"/>
+
+    <!-- Right eye -->
+    <ellipse cx="108" cy="193" rx="13" ry="10" fill="#D4AF5A"/>
+    <ellipse cx="108" cy="194" rx="8"  ry="6.5" fill="#1C1005"/>
+    <ellipse cx="105" cy="190"  rx="3"  ry="3"   fill="rgba(255,255,255,.72)"/>
+    <rect class="lid-r" x="95" y="184" width="26" height="12" rx="5" fill="#2C1E0C"/>
+    <path d="M 95 196 Q 108 202 121 196" stroke="#D4AF5A" stroke-width="1.7" fill="none" stroke-linecap="round" opacity=".75"/>
+
+    <!-- Mouth: smirk idle -->
+    <g class="mouth-smirk">
+      <path d="M 77 250 Q 90 260 105 250" stroke="#2C1E0C" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    </g>
+    <!-- Mouth: O exhale -->
+    <g class="mouth-o" style="opacity:0">
+      <ellipse cx="90" cy="254" rx="8" ry="6.5" fill="none" stroke="#2C1E0C" stroke-width="2.4"/>
+    </g>
+
+    <!-- ── GOLD BAND ── -->
+    <rect x="54" y="349" width="72" height="15" rx="4" fill="url(#goldG)"/>
+    <rect x="54" y="349" width="72" height="4.5" rx="2" fill="rgba(255,255,255,.3)"/>
+
+    <!-- ── FILTER (realistic) ── -->
+    <!-- Base cork gradient -->
+    <rect x="54" y="362" width="72" height="66" rx="13" fill="url(#filtG)"/>
+    <!-- Crosshatch texture -->
+    <rect x="54" y="362" width="72" height="66" rx="13" fill="url(#filtTex)"/>
+    <!-- Vertical light gradient overlay -->
+    <rect x="54" y="362" width="72" height="66" rx="13" fill="url(#filtGV)"/>
+    <!-- Left cylinder highlight -->
+    <rect x="57" y="365" width="6" height="60" rx="3" fill="rgba(255,255,255,.22)"/>
+    <!-- Horizontal grain bands -->
+    <line x1="55" y1="376" x2="125" y2="376" stroke="rgba(100,50,0,.18)" stroke-width="1"/>
+    <line x1="55" y1="390" x2="125" y2="390" stroke="rgba(100,50,0,.18)" stroke-width="1"/>
+    <line x1="55" y1="404" x2="125" y2="404" stroke="rgba(100,50,0,.18)" stroke-width="1"/>
+    <line x1="55" y1="418" x2="125" y2="418" stroke="rgba(100,50,0,.18)" stroke-width="1"/>
+    <!-- Paper seam at top of filter -->
+    <rect x="54" y="362" width="72" height="3.5" rx="1.5" fill="rgba(255,255,255,.4)"/>
+    <!-- Darkened tip of filter -->
+    <rect x="57" y="420" width="66" height="8" rx="10" fill="rgba(60,25,0,.15)"/>
+
+  </g>
+</svg>
+
+<!-- ── COLOR PALETTE ── -->
+<div class="palette-section">
+  <div class="pal-title">Palette Colori</div>
+  <div class="palette">
+    <div class="swatch">
+      <div class="sw-color" style="background:#0F0A06; border-color:rgba(255,255,255,0.12);"></div>
+      <div class="sw-name">Fondo</div>
+      <div class="sw-hex">#0F0A06</div>
+    </div>
+    <div class="swatch">
+      <div class="sw-color" style="background:#EDE5D8; border-color:rgba(0,0,0,0.08);"></div>
+      <div class="sw-name">Carta</div>
+      <div class="sw-hex">#EDE5D8</div>
+    </div>
+    <div class="swatch">
+      <div class="sw-color" style="background:#D4AF5A;"></div>
+      <div class="sw-name">Oro</div>
+      <div class="sw-hex">#D4AF5A</div>
+    </div>
+    <div class="swatch">
+      <div class="sw-color" style="background:#F8E898;"></div>
+      <div class="sw-name">Oro Chiaro</div>
+      <div class="sw-hex">#F8E898</div>
+    </div>
+    <div class="swatch">
+      <div class="sw-color" style="background:#CC8038;"></div>
+      <div class="sw-name">Filtro</div>
+      <div class="sw-hex">#CC8038</div>
+    </div>
+    <div class="swatch">
+      <div class="sw-color" style="background:#FF4E0C;"></div>
+      <div class="sw-name">Brace</div>
+      <div class="sw-hex">#FF4E0C</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

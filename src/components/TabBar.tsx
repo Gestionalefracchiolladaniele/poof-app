@@ -3,8 +3,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-const ACTIVE = '#5C3E9C';
-const INACTIVE = 'rgba(92,62,156,0.38)';
+const ACTIVE = '#A88828';
+const INACTIVE = 'rgba(168,136,40,0.42)';
 
 type TabDef = {
   id: string;
@@ -83,12 +83,12 @@ export function TabBar() {
   const pathname = usePathname();
   return (
     <View style={styles.bar}>
-      {TABS.map((t) => {
+      {TABS.map((t, i) => {
         const active = pathname.includes(t.id);
         return (
           <Pressable
             key={t.id}
-            style={styles.tab}
+            style={[styles.tab, i > 0 && styles.tabDivider]}
             onPress={() => router.replace(t.href as any)}
           >
             {t.icon(active)}
@@ -107,9 +107,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 88,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.62)',
+    borderTopColor: 'rgba(168,136,40,0.35)',
     flexDirection: 'row',
     paddingTop: 10,
   },
@@ -118,6 +118,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingTop: 2,
+  },
+  tabDivider: {
+    borderLeftWidth: 1,
+    borderLeftColor: 'rgba(168,136,40,0.16)',
   },
   label: {
     fontSize: 10,

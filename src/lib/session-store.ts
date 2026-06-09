@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
-import type { CravingMode, Message, Mood, NoitState, PriorSessionSummary, Session } from '@/types';
+import type { CravingMode, Intensity, Message, PoofVariant, PriorSessionSummary, Session } from '@/types';
 import { generateRecap, streamConversation, checkCrisis, interpretBreatheReflection } from './gemini';
 import { pickStreakMilestone, isStreakMilestone } from './notification-templates';
 import { insertNotification } from './supabase-notifications';
@@ -14,32 +14,36 @@ import {
 } from './supabase-sessions';
 
 export const CRISIS_MESSAGE =
-  "I hear you. This is beyond what I can hold for you right now — please reach out to someone who can really help.\n\nCrisis Text Line: text HOME to 741741 (US) or visit crisistextline.org";
+  "I hear you. This is bigger than a craving, and bigger than what I can hold for you alone. Please talk to someone who can really help — your doctor, or a crisis line.\n\nCrisis Text Line: text HOME to 741741 (US) or visit crisistextline.org";
 
 interface SessionState {
   activeSession: Session | null;
   messages: Message[];
   priorSessions: PriorSessionSummary[];
-  noitState: NoitState;
+  poofState: PoofVariant;
   isStreaming: boolean;
   isCrisis: boolean;
   streak: number;
   todaySession: Session | null;
   recentSessions: Session[];
 
-  startSession: (args: { userId: string; food: string; mode: CravingMode; mood_before: Mood }) => Promise<void>;
+  startSession: (args: {
+    userId: string;
+    cigarette_type: string;
+    trigger: string;
+    mode: CravingMode;
+    intensity_before: Intensity;
+  }) => Promise<void>;
   sendMessage: (text: string) => Promise<void>;
-  endSession: (mood_after: Mood) => Promise<void>;
-  endBreatheSession: (mood_after: Mood, reflection: string) => Promise<void>;
+  endSession: (intensity_after: Intensity) => Promise<void>;
+  endBreatheSession: (intensity_after: Intensity, reflection: string) => Promise<void>;
   discardActiveSession: () => Promise<void>;
   loadStreak: (userId: string) => Promise<void>;
   loadTodaySession: (userId: string) => Promise<void>;
   loadRecentSessions: (userId: string) => Promise<void>;
-  setNoitState: (state: NoitState) => void;
+  setPoofState: (state: PoofVariant) => void;
   reset: () => void;
 }
-
-
 
 let abortController: AbortController | null = null;
 
@@ -55,36 +59,36 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   activeSession: null,
   messages: [],
   priorSessions: [],
-  noitState: 'idle',
+  poofState: 'idle',
   isStreaming: false,
   isCrisis: false,
   streak: 0,
   todaySession: null,
   recentSessions: [],
 
-  startSession: async ({ userId, food, mode, mood_before }) => {
+  startSession: async ({ userId, cigarette_type, trigger, mode, intensity_before }) => {
     // NO DB INSERT here — session lives in memory only until fully completed.
-    // This guarantees zero orphan rows: any exit (back gesture, app kill, modal exit)
-    // simply drops the in-memory session without leaving DB residue.
+    // Guarantees zero orphan rows: any exit simply drops the in-memory session.
     const prior = await fetchPriorSessionSummaries(userId, 3);
 
     const localSession: Session = {
       id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       user_id: userId,
-      food,
+      cigarette_type,
+      trigger,
       mode,
-      mood_before,
-      mood_after: mood_before,
+      intensity_before,
+      intensity_after: intensity_before,
       duration: 0,
       recap_text: '',
       messages: [],
       created_at: new Date().toISOString(),
-    } as Session;
+    };
 
     const openingMsg: Message = {
       id: newMsgId(),
-      role: 'noit',
-      text: `Hey! I see you're craving ${food} right now. I've got you. What's going on? 🌊`,
+      role: 'poof',
+      text: `Hey. That craving just hit, huh? I'm right here with you. What's going on — what set it off? 💨`,
       timestamp: Date.now(),
     };
 
@@ -92,7 +96,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       activeSession: localSession,
       messages: [openingMsg],
       priorSessions: prior,
-      noitState: mode === 'feed' ? 'listening' : 'idle',
+      poofState: mode === 'chat' ? 'listening' : 'idle',
       isStreaming: false,
       isCrisis: false,
     });
@@ -109,128 +113,113 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
     const userMsg: Message = { id: newMsgId(), role: 'user', text, timestamp: Date.now() };
     const updatedMessages = [...messages, userMsg];
-    set({ messages: updatedMessages, noitState: 'thinking', isStreaming: true });
+    set({ messages: updatedMessages, poofState: 'thinking', isStreaming: true });
 
     abortController?.abort();
     abortController = new AbortController();
 
     let accumulated = '';
-    const noitMsgId = newMsgId();
+    const poofMsgId = newMsgId();
 
     set((s) => ({
-      messages: [...s.messages, { id: noitMsgId, role: 'noit', text: '', timestamp: Date.now() }],
+      messages: [...s.messages, { id: poofMsgId, role: 'poof', text: '', timestamp: Date.now() }],
     }));
 
     await streamConversation(
       {
-        food: activeSession.food,
+        cigarette_type: activeSession.cigarette_type,
+        trigger: activeSession.trigger,
         mode: activeSession.mode,
-        mood_before: activeSession.mood_before,
+        intensity_before: activeSession.intensity_before,
         prior_sessions: priorSessions,
         messages: updatedMessages.map((m) => ({ role: m.role, text: m.text })),
       },
       (chunk) => {
         accumulated += chunk;
         set((s) => ({
-          messages: s.messages.map((m) =>
-            m.id === noitMsgId ? { ...m, text: accumulated } : m,
-          ),
-          noitState: 'listening',
+          messages: s.messages.map((m) => (m.id === poofMsgId ? { ...m, text: accumulated } : m)),
+          poofState: 'listening',
         }));
       },
       (finalCleanText) => {
-        // Replace the visible message with the cleaned final text if provided
-        // (drops dangling commas, half-sentences, etc.)
         if (finalCleanText && finalCleanText !== accumulated.trim()) {
           set((s) => ({
-            messages: s.messages.map((m) =>
-              m.id === noitMsgId ? { ...m, text: finalCleanText } : m,
-            ),
+            messages: s.messages.map((m) => (m.id === poofMsgId ? { ...m, text: finalCleanText } : m)),
           }));
         }
-        set({ isStreaming: false, noitState: 'listening' });
+        set({ isStreaming: false, poofState: 'listening' });
       },
       abortController.signal,
     );
   },
 
-  endSession: async (mood_after: Mood) => {
+  endSession: async (intensity_after: Intensity) => {
     const { activeSession, messages } = get();
     if (!activeSession) return;
 
-    set({ noitState: 'eating', isStreaming: true });
+    set({ poofState: 'puffing', isStreaming: true });
 
     const duration = Math.floor((Date.now() - new Date(activeSession.created_at).getTime()) / 1000);
     const recap = await generateRecap({
-      food: activeSession.food,
+      cigarette_type: activeSession.cigarette_type,
+      trigger: activeSession.trigger,
       mode: activeSession.mode,
-      mood_before: activeSession.mood_before,
-      mood_after,
+      intensity_before: activeSession.intensity_before,
+      intensity_after,
       messages: messages.map((m) => ({ role: m.role, text: m.text })),
     });
 
-    // Persist NOW — first time this session touches the DB.
     const finalized = await insertCompletedSession({
       user_id: activeSession.user_id,
-      food: activeSession.food,
+      cigarette_type: activeSession.cigarette_type,
+      trigger: activeSession.trigger,
       mode: activeSession.mode,
-      mood_before: activeSession.mood_before,
-      mood_after,
+      intensity_before: activeSession.intensity_before,
+      intensity_after,
       duration,
       recap_text: recap,
       messages: [],
       created_at: activeSession.created_at,
     });
 
-    set({
-      activeSession: finalized,
-      todaySession: finalized,
-      noitState: 'happy',
-      isStreaming: false,
-    });
+    set({ activeSession: finalized, todaySession: finalized, poofState: 'happy', isStreaming: false });
   },
 
-  endBreatheSession: async (mood_after: Mood, reflection: string) => {
-    const { activeSession, messages } = get();
+  endBreatheSession: async (intensity_after: Intensity, reflection: string) => {
+    const { activeSession } = get();
     if (!activeSession) return;
 
-    set({ noitState: 'happy', isStreaming: true });
+    set({ poofState: 'happy', isStreaming: true });
 
     const duration = Math.floor((Date.now() - new Date(activeSession.created_at).getTime()) / 1000);
     const recap = await interpretBreatheReflection({
-      food: activeSession.food,
-      mood_before: activeSession.mood_before,
-      mood_after,
+      cigarette_type: activeSession.cigarette_type,
+      trigger: activeSession.trigger,
+      intensity_before: activeSession.intensity_before,
+      intensity_after,
       reflection,
     });
 
-    // Persist NOW — first time this session touches the DB.
     const finalized = await insertCompletedSession({
       user_id: activeSession.user_id,
-      food: activeSession.food,
+      cigarette_type: activeSession.cigarette_type,
+      trigger: activeSession.trigger,
       mode: activeSession.mode,
-      mood_before: activeSession.mood_before,
-      mood_after,
+      intensity_before: activeSession.intensity_before,
+      intensity_after,
       duration,
       recap_text: recap,
       messages: [],
       created_at: activeSession.created_at,
     });
 
-    set({
-      activeSession: finalized,
-      todaySession: finalized,
-      noitState: 'happy',
-      isStreaming: false,
-    });
+    set({ activeSession: finalized, todaySession: finalized, poofState: 'happy', isStreaming: false });
   },
 
   loadStreak: async (userId: string) => {
     const prevStreak = get().streak;
     const streak = await fetchStreak(userId);
     set({ streak });
-    // Trigger milestone notification ONLY when streak increased to a milestone
-    // (prevents re-triggering on every app open)
     if (streak > prevStreak && isStreakMilestone(streak)) {
       const tpl = pickStreakMilestone(streak, { streak });
       if (tpl) {
@@ -255,18 +244,16 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set({ recentSessions: sessions });
   },
 
-  setNoitState: (noitState) => set({ noitState }),
+  setPoofState: (poofState) => set({ poofState }),
 
   discardActiveSession: async () => {
-    // Session lives in memory only until endSession/endBreatheSession.
-    // Discarding is just a state reset — no DB cleanup needed.
     abortController?.abort();
     abortController = null;
     set({
       activeSession: null,
       messages: [],
       priorSessions: [],
-      noitState: 'idle',
+      poofState: 'idle',
       isStreaming: false,
       isCrisis: false,
     });
@@ -279,7 +266,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       activeSession: null,
       messages: [],
       priorSessions: [],
-      noitState: 'idle',
+      poofState: 'idle',
       isStreaming: false,
       isCrisis: false,
     });
@@ -291,27 +278,27 @@ export const useActiveSession = () =>
     useShallow((s) => ({
       session: s.activeSession,
       messages: s.messages,
-      noitState: s.noitState,
+      poofState: s.poofState,
       isStreaming: s.isStreaming,
       isCrisis: s.isCrisis,
       sendMessage: s.sendMessage,
       endSession: s.endSession,
       endBreatheSession: s.endBreatheSession,
       discardActiveSession: s.discardActiveSession,
-      setNoitState: s.setNoitState,
+      setPoofState: s.setPoofState,
       reset: s.reset,
     })),
   );
 
-export const useNoit = () =>
+export const usePoof = () =>
   useSessionStore(
     useShallow((s) => ({
-      state: s.noitState,
-      setState: s.setNoitState,
+      state: s.poofState,
+      setState: s.setPoofState,
     })),
   );
 
-export const useNoitState = () => useSessionStore((s) => s.noitState);
+export const usePoofState = () => useSessionStore((s) => s.poofState);
 
 export const useStreak = () => useSessionStore((s) => s.streak);
 

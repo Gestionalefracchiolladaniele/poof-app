@@ -15,10 +15,11 @@ import {
 } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { Noit } from '@/components/Noit';
+import { Poof } from '@/components/Poof';
 import { PaywallSheet } from '@/components/PaywallModal';
-import { PurpleBg } from '@/components/PurpleBg';
+import { DarkBg } from '@/components/DarkBg';
 import { useAuthStore } from '@/lib/auth-store';
+import { palette } from '@/lib/theme';
 import type { CravingTime, FeelingTopic } from '@/types';
 
 type StepIdx = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -64,7 +65,7 @@ export default function OnboardingScreen() {
 
   const handleContinueName = () => {
     if (!name.trim()) {
-      Alert.alert('Almost there', 'What should Noit call you?');
+      Alert.alert('Almost there', 'What should Poof call you?');
       return;
     }
     const year = parseInt(birthYear, 10);
@@ -75,8 +76,8 @@ export default function OnboardingScreen() {
     const age = currentYear - year;
     if (age < 18) {
       Alert.alert(
-        'Noit is for adults',
-        "Noit is for ages 18 and up. Come back when you're ready 🌊",
+        'Poof is for adults',
+        "Poof is for ages 18 and up. Come back when you're ready 💨",
       );
       return;
     }
@@ -123,7 +124,7 @@ export default function OnboardingScreen() {
 
   return (
     <View style={styles.screen}>
-      <PurpleBg />
+      <DarkBg />
       <SlideStep key={step} direction={direction}>
         {step === 0 && <Step1Welcome onNext={() => setStepDir(1)} />}
         {step === 1 && (
@@ -219,16 +220,15 @@ function SlideStep({ children, direction }: { children: React.ReactNode; directi
 function Step1Welcome({ onNext }: { onNext: () => void }) {
   return (
     <View style={styles.page}>
-      <View style={{ marginTop: 40 }}>
-        <Noit state="idle" size={200} />
+      <View style={{ marginTop: 12 }}>
+        <Poof state="idle" size={120} />
       </View>
       <Text style={styles.eyebrow}>Your daily companion</Text>
       <Text style={styles.headline}>
-        Hi, I'm <Text style={styles.headlineEm}>Noit</Text>.{'\n'}Nice to meet you.
+        Hi, I'm <Text style={styles.headlineEm}>Poof</Text>.{'\n'}Nice to meet you.
       </Text>
       <Text style={styles.sub}>
-        A 10-minute daily ritual to check in with your cravings — through conversation, reflection,
-        and a little magic.
+        I'm here for the moment a cigarette craving hits — a few minutes to ride it out together, instead of being alone with the urge.
       </Text>
       <Dots active={0} total={7} />
       <View style={styles.actions}>
@@ -243,10 +243,10 @@ function Step2HowItWorks({ onBack, onNext }: { onBack: () => void; onNext: () =>
   return (
     <View style={styles.page}>
       <BackBtn onPress={onBack} />
-      <View style={{ marginTop: 32, alignSelf: 'flex-end', marginRight: -4 }}>
-        <Noit state="happy" size={110} />
+      <View style={{ marginTop: 8, alignSelf: 'flex-end', marginRight: -4 }}>
+        <Poof state="happy" size={76} />
       </View>
-      <Text style={[styles.eyebrow, { alignSelf: 'flex-start', marginTop: 6 }]}>
+      <Text style={[styles.eyebrow, { alignSelf: 'flex-start', marginTop: 4 }]}>
         Here's how it works
       </Text>
       <Text
@@ -272,8 +272,8 @@ function Step2HowItWorks({ onBack, onNext }: { onBack: () => void; onNext: () =>
         />
         <FeatureCard
           tint="b"
-          title="Talk to Noit"
-          desc="Share what you crave. Noit listens, reflects, and feeds on it."
+          title="Talk to Poof"
+          desc="Tell Poof what set off the craving. Poof listens and helps it pass."
           icon={
             <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
               <Rect x="3" y="3" width="18" height="18" rx="5" stroke="rgba(80,200,160,0.9)" strokeWidth={2} />
@@ -288,7 +288,7 @@ function Step2HowItWorks({ onBack, onNext }: { onBack: () => void; onNext: () =>
         />
         <FeatureCard
           tint="c"
-          title="Track your mood"
+          title="Track your cravings"
           desc="See patterns, celebrate progress, grow over time."
           icon={
             <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
@@ -303,7 +303,7 @@ function Step2HowItWorks({ onBack, onNext }: { onBack: () => void; onNext: () =>
         />
       </View>
       <Dots active={1} total={7} />
-      <View style={[styles.actions, { paddingTop: 12 }]}>
+      <View style={styles.actions}>
         <BtnMain label="Let's begin" onPress={onNext} />
       </View>
     </View>
@@ -332,8 +332,8 @@ function Step3Name({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <BackBtn onPress={onBack} />
-      <View style={{ marginTop: 38 }}>
-        <Noit state="curious" size={148} />
+      <View style={{ marginTop: 12 }}>
+        <Poof state="curious" size={96} />
       </View>
       <Text style={[styles.headline, { fontSize: 27, marginTop: 10 }]}>
         What should{'\n'}I call you?
@@ -342,7 +342,7 @@ function Step3Name({
       <TextInput
         style={styles.nameInput}
         placeholder="Your name…"
-        placeholderTextColor="rgba(43,26,82,0.3)"
+        placeholderTextColor="rgba(44,30,12,0.3)"
         value={name}
         onChangeText={setName}
         autoCapitalize="words"
@@ -350,13 +350,13 @@ function Step3Name({
       <TextInput
         style={[styles.nameInput, { marginTop: 12 }]}
         placeholder="Birth year (e.g. 2000)"
-        placeholderTextColor="rgba(43,26,82,0.3)"
+        placeholderTextColor="rgba(44,30,12,0.3)"
         value={birthYear}
         onChangeText={(v) => setBirthYear(v.replace(/\D/g, '').slice(0, 4))}
         keyboardType="number-pad"
         maxLength={4}
       />
-      <Text style={styles.nameHint}>Noit is for ages 18+ · stays private 🤫</Text>
+      <Text style={styles.nameHint}>Poof is for ages 18+ · stays private 🤫</Text>
       <Dots active={2} total={7} />
       <View style={styles.actions}>
         <BtnMain label="Continue" onPress={onNext} />
@@ -380,8 +380,8 @@ function Step4Time({
   return (
     <View style={styles.page}>
       <BackBtn onPress={onBack} />
-      <View style={{ marginTop: 30, alignSelf: 'flex-start', marginLeft: 8 }}>
-        <Noit state="wink" size={100} />
+      <View style={{ marginTop: 12, alignSelf: 'flex-end', marginRight: -4 }}>
+        <Poof state="wink" size={80} />
       </View>
       <Text
         style={[
@@ -441,8 +441,8 @@ function Step5Topics({
   return (
     <View style={styles.page}>
       <BackBtn onPress={onBack} />
-      <View style={{ marginTop: 34 }}>
-        <Noit state="excited" size={134} />
+      <View style={{ marginTop: 12 }}>
+        <Poof state="excited" size={96} />
       </View>
       <Text style={[styles.headline, { fontSize: 26, marginTop: 10 }]}>
         What do you feel{'\n'}most often?
@@ -495,8 +495,8 @@ function Step6Disclaimer({
       showsVerticalScrollIndicator={false}
     >
       <BackBtn onPress={onBack} />
-      <View style={{ marginTop: 30 }}>
-        <Noit state="idle" size={110} />
+      <View style={{ marginTop: 12 }}>
+        <Poof state="idle" size={88} />
       </View>
       <Text style={[styles.headline, { fontSize: 25, marginTop: 14 }]}>One last{'\n'}thing.</Text>
       <Text style={[styles.sub, { marginTop: 6 }]}>Before we begin, please confirm:</Text>
@@ -536,9 +536,8 @@ function Step6Disclaimer({
             )}
           </View>
           <Text style={styles.checkText}>
-            I understand Noit is{' '}
-            <Text style={{ fontWeight: '700' }}>not a medical service</Text> and does not replace
-            professional advice.
+            I understand Poof is a{' '}
+            <Text style={{ fontWeight: '700' }}>wellness companion, not a medical program</Text> to quit smoking, and does not replace professional advice.
           </Text>
         </Pressable>
       </View>
@@ -643,7 +642,7 @@ function FeatureCard({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#6A4AAC',
+    backgroundColor: '#16100A',
     overflow: 'hidden',
   },
   glowTop: {
@@ -663,7 +662,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 2.5,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.52)',
+    color: 'rgba(245,238,216,0.55)',
     marginTop: 14,
   },
   headline: {
@@ -721,7 +720,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   btnMainText: {
-    color: '#4A2A80',
+    color: '#100A02',
     fontSize: 17,
     fontWeight: '700',
   },
@@ -742,15 +741,15 @@ const styles = StyleSheet.create({
   features: {
     width: '100%',
     flexDirection: 'column',
-    gap: 9,
-    marginTop: 14,
+    gap: 8,
+    marginTop: 12,
   },
   featCard: {
     backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
     borderRadius: 17,
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -770,7 +769,7 @@ const styles = StyleSheet.create({
   },
   featDesc: {
     fontSize: 12.5,
-    color: 'rgba(255,255,255,0.52)',
+    color: 'rgba(245,238,216,0.55)',
     lineHeight: 17,
     marginTop: 2,
   },
@@ -781,7 +780,7 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     paddingHorizontal: 22,
     fontSize: 18,
-    color: '#2B1A52',
+    color: '#2C1E0C',
     textAlign: 'center',
     marginTop: 22,
     shadowColor: '#000',
@@ -799,48 +798,48 @@ const styles = StyleSheet.create({
   timeCards: {
     width: '100%',
     flexDirection: 'column',
-    gap: 9,
-    marginTop: 20,
+    gap: 8,
+    marginTop: 14,
   },
   timeCard: {
     width: '100%',
     backgroundColor: 'rgba(255,255,255,0.1)',
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.18)',
-    borderRadius: 20,
-    paddingVertical: 15,
-    paddingHorizontal: 18,
+    borderRadius: 18,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 15,
+    gap: 13,
   },
   timeCardSel: {
     backgroundColor: 'rgba(255,255,255,0.92)',
     borderColor: 'rgba(255,255,255,0.9)',
   },
   timeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   timeIconSel: {
-    backgroundColor: 'rgba(92,62,156,0.1)',
+    backgroundColor: 'rgba(168,136,40,0.1)',
   },
   timeName: {
     fontSize: 15,
     fontWeight: '600',
   },
   timeNameDef: { color: 'white' },
-  timeNameSel: { color: '#2B1A52' },
+  timeNameSel: { color: '#2C1E0C' },
   timeDesc: {
     fontSize: 12.5,
     marginTop: 1,
   },
   timeDescDef: { color: 'rgba(255,255,255,0.48)' },
-  timeDescSel: { color: 'rgba(43,26,82,0.52)' },
+  timeDescSel: { color: 'rgba(44,30,12,0.52)' },
   chipsWrap: {
     width: '100%',
     flexDirection: 'row',
@@ -867,7 +866,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.75)',
   },
   chipTextSel: {
-    color: '#4A2A80',
+    color: '#100A02',
     fontWeight: '600',
   },
   disclaimerWrap: {
@@ -896,8 +895,8 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   checkboxOn: {
-    backgroundColor: '#7B5BA9',
-    borderColor: '#7B5BA9',
+    backgroundColor: '#D4AF5A',
+    borderColor: '#D4AF5A',
   },
   checkText: {
     flex: 1,

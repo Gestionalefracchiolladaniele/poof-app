@@ -5,10 +5,11 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { CalendarPicker, DateRange } from '@/components/CalendarPicker';
-import { NoitMini, noitVariantForMood } from '@/components/NoitMini';
-import { PurpleBg } from '@/components/PurpleBg';
+import { PoofMini, poofVariantForIntensity, emberForIntensity } from '@/components/PoofMini';
+import { DarkBg } from '@/components/DarkBg';
 import { TabBar } from '@/components/TabBar';
 import { useAuthStore } from '@/lib/auth-store';
+import { palette } from '@/lib/theme';
 import { formatDuration } from '@/lib/format';
 import {
   fetchSessionStats,
@@ -45,13 +46,25 @@ function fmt(d: Date) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function moodLabelFromAvg(m: number | null): string {
+function intensityLabelFromAvg(m: number | null): string {
   if (m === null) return '—';
-  if (m >= 4.5) return 'Great';
-  if (m >= 3.5) return 'Good';
-  if (m >= 2.5) return 'OK';
-  if (m >= 1.5) return 'Low';
-  return 'Hard';
+  if (m >= 4.5) return 'Intense';
+  if (m >= 3.5) return 'Strong';
+  if (m >= 2.5) return 'Moderate';
+  if (m >= 1.5) return 'Mild';
+  return 'Faint';
+}
+
+function clampIntensity(m: number) {
+  return Math.max(1, Math.min(5, Math.round(m))) as 1 | 2 | 3 | 4 | 5;
+}
+function poofForAvg(m: number | null) {
+  if (m == null) return 'idle' as const;
+  return poofVariantForIntensity(clampIntensity(m));
+}
+function emberForAvg(m: number | null) {
+  if (m == null) return 0.4;
+  return emberForIntensity(clampIntensity(m));
 }
 
 function PulseCard({ style, children }: { style?: any; children: React.ReactNode }) {
@@ -109,7 +122,7 @@ export default function InsightsScreen() {
 
   return (
     <View style={styles.screen}>
-      <PurpleBg />
+      <DarkBg />
 
       <CalendarPicker
         visible={calVisible}
@@ -150,21 +163,21 @@ export default function InsightsScreen() {
         {/* Mode tabs */}
         <View style={styles.modeTabs}>
           <ModeTabBtn label={`All ${stats?.total ?? 0}`} active={modeTab === 'all'} onPress={() => setModeTab('all')} />
-          <ModeTabBtn label={`💬 Feed ${stats?.feedCount ?? 0}`} active={modeTab === 'feed'} onPress={() => setModeTab('feed')} />
+          <ModeTabBtn label={`💬 Chat ${stats?.feedCount ?? 0}`} active={modeTab === 'chat'} onPress={() => setModeTab('chat')} />
           <ModeTabBtn label={`🌬️ Breathe ${stats?.breatheCount ?? 0}`} active={modeTab === 'breathe'} onPress={() => setModeTab('breathe')} />
         </View>
 
         {/* Mood before / after chart — adaptive to selected range */}
         <PulseCard style={styles.chartCard}>
           <View style={styles.chartHeader}>
-            <Text style={styles.cardLabel}>Mood before vs after</Text>
+            <Text style={styles.cardLabel}>Craving before vs after</Text>
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: 'rgba(123,91,169,0.5)' }]} />
+                <View style={[styles.legendDot, { backgroundColor: 'rgba(168,136,40,0.5)' }]} />
                 <Text style={styles.legendText}>Before</Text>
               </View>
               <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: '#5C3E9C' }]} />
+                <View style={[styles.legendDot, { backgroundColor: '#A88828' }]} />
                 <Text style={styles.legendText}>After</Text>
               </View>
             </View>
@@ -176,7 +189,7 @@ export default function InsightsScreen() {
         <PulseCard style={styles.moodAvgCard}>
           <View style={styles.cardHead}>
             <Text style={styles.cardLabel}>
-              {avgView === 'mood' ? 'Average mood' : 'Best time of day'}
+              {avgView === 'mood' ? 'Average craving' : 'Best time of day'}
             </Text>
             <SwitchTabs
               value={avgView}
@@ -193,14 +206,14 @@ export default function InsightsScreen() {
               <View style={styles.moodAvgRow}>
                 <View style={styles.moodAvgSlot}>
                   <Text style={styles.avgTag}>Before</Text>
-                  <NoitMini state={noitVariantForMood(stats?.avgMoodBefore ?? null)} size={48} />
-                  <Text style={styles.moodAvgVal}>{moodLabelFromAvg(stats?.avgMoodBefore ?? null)}</Text>
+                  <PoofMini state={poofForAvg(stats?.avgMoodBefore ?? null)} ember={emberForAvg(stats?.avgMoodBefore ?? null)} size={48} />
+                  <Text style={styles.moodAvgVal}>{intensityLabelFromAvg(stats?.avgMoodBefore ?? null)}</Text>
                 </View>
                 <View style={styles.moodAvgArrow}>
                   <Svg width={28} height={20} viewBox="0 0 28 20" fill="none">
                     <Path
                       d="M2 10 L24 10 M18 4 L24 10 L18 16"
-                      stroke="#7B5BA9"
+                      stroke="#D4AF5A"
                       strokeWidth={2.5}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -221,8 +234,8 @@ export default function InsightsScreen() {
                 </View>
                 <View style={styles.moodAvgSlot}>
                   <Text style={styles.avgTag}>After</Text>
-                  <NoitMini state={noitVariantForMood(stats?.avgMoodAfter ?? null)} size={48} />
-                  <Text style={styles.moodAvgVal}>{moodLabelFromAvg(stats?.avgMoodAfter ?? null)}</Text>
+                  <PoofMini state={poofForAvg(stats?.avgMoodAfter ?? null)} ember={emberForAvg(stats?.avgMoodAfter ?? null)} size={48} />
+                  <Text style={styles.moodAvgVal}>{intensityLabelFromAvg(stats?.avgMoodAfter ?? null)}</Text>
                 </View>
               </View>
               <Text style={styles.moodAvgFooter}>
@@ -243,7 +256,7 @@ export default function InsightsScreen() {
             <Text style={styles.cardLabel}>Total time</Text>
             <Text style={styles.totalVal}>{formatDuration(stats.totalDurationSec)}</Text>
             <Text style={styles.totalSub}>
-              {stats.feedCount} feed · {stats.breatheCount} breathe
+              {stats.feedCount} chat · {stats.breatheCount} breathe
             </Text>
           </PulseCard>
         )}
@@ -379,11 +392,11 @@ function BestTimePanel({
                     styles.bestTimeBarFill,
                     { height: `${heightPct}%` },
                     v != null && v < 0 && { backgroundColor: 'rgba(138,24,64,0.45)' },
-                    isBest && { backgroundColor: '#5C3E9C' },
+                    isBest && { backgroundColor: '#A88828' },
                   ]}
                 />
               </View>
-              <Text style={[styles.bestTimeBarLbl, isBest && { color: '#5C3E9C', fontWeight: '700' }]}>
+              <Text style={[styles.bestTimeBarLbl, isBest && { color: '#A88828', fontWeight: '700' }]}>
                 {b.label}
               </Text>
             </View>
@@ -464,8 +477,8 @@ function MoodChart({ series }: { series: { label: string; before: number | null;
       <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="afg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#5C3E9C" stopOpacity={0.32} />
-            <Stop offset="1" stopColor="#5C3E9C" stopOpacity={0.02} />
+            <Stop offset="0" stopColor="#A88828" stopOpacity={0.32} />
+            <Stop offset="1" stopColor="#A88828" stopOpacity={0.02} />
           </LinearGradient>
         </Defs>
 
@@ -477,7 +490,7 @@ function MoodChart({ series }: { series: { label: string; before: number | null;
             y={yFor(m)}
             width={W}
             height={1}
-            fill="rgba(43,26,82,0.05)"
+            fill="rgba(44,30,12,0.05)"
           />
         ))}
 
@@ -485,7 +498,7 @@ function MoodChart({ series }: { series: { label: string; before: number | null;
         {before.line ? (
           <Path
             d={before.line}
-            stroke="rgba(123,91,169,0.5)"
+            stroke="rgba(168,136,40,0.5)"
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -499,7 +512,7 @@ function MoodChart({ series }: { series: { label: string; before: number | null;
         {after.line ? (
           <Path
             d={after.line}
-            stroke="#5C3E9C"
+            stroke="#A88828"
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -509,10 +522,10 @@ function MoodChart({ series }: { series: { label: string; before: number | null;
 
         {/* Dots */}
         {after.pts.map((p, i) => (
-          <Circle key={`a${i}`} cx={p.x} cy={p.y} r={4} fill="#5C3E9C" />
+          <Circle key={`a${i}`} cx={p.x} cy={p.y} r={4} fill="#A88828" />
         ))}
         {before.pts.map((p, i) => (
-          <Circle key={`b${i}`} cx={p.x} cy={p.y} r={2.5} fill="rgba(123,91,169,0.7)" />
+          <Circle key={`b${i}`} cx={p.x} cy={p.y} r={2.5} fill="rgba(168,136,40,0.7)" />
         ))}
       </Svg>
 
@@ -535,11 +548,11 @@ function WeekdayHourHeatmap({ byWeekdayHour }: { byWeekdayHour: number[][] }) {
   );
 
   const colorFor = (count: number): string => {
-    if (count === 0) return 'rgba(123,91,169,0.07)';
+    if (count === 0) return 'rgba(168,136,40,0.07)';
     const t = count / max;
-    if (t < 0.34) return 'rgba(123,91,169,0.28)';
-    if (t < 0.67) return 'rgba(123,91,169,0.58)';
-    return '#5C3E9C';
+    if (t < 0.34) return 'rgba(168,136,40,0.28)';
+    if (t < 0.67) return 'rgba(168,136,40,0.58)';
+    return '#A88828';
   };
 
   return (
@@ -576,7 +589,7 @@ function WeekdayHourHeatmap({ byWeekdayHour }: { byWeekdayHour: number[][] }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#6A4AAC', overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: '#16100A', overflow: 'hidden' },
   scroll: { flex: 1 },
   header: {
     paddingHorizontal: 22, paddingTop: 60, paddingBottom: 12,
@@ -591,7 +604,7 @@ const styles = StyleSheet.create({
   wt: { paddingVertical: 5, paddingHorizontal: 8, borderRadius: 9 },
   wtOn: { backgroundColor: 'rgba(255,255,255,0.9)' },
   wtText: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.55)' },
-  wtTextOn: { color: '#4A2A80' },
+  wtTextOn: { color: '#100A02' },
   calBtn: {
     width: 34, height: 34, borderRadius: 10,
     backgroundColor: 'rgba(255,255,255,0.14)',
@@ -602,7 +615,7 @@ const styles = StyleSheet.create({
   calBtnIcon: { fontSize: 16 },
   rangeLabel: {
     paddingHorizontal: 22, paddingBottom: 12,
-    fontSize: 12, color: 'rgba(255,255,255,0.45)', fontWeight: '500',
+    fontSize: 12, color: 'rgba(245,238,216,0.45)', fontWeight: '500',
   },
   modeTabs: {
     flexDirection: 'row', gap: 8, paddingHorizontal: 18, marginBottom: 14,
@@ -614,30 +627,30 @@ const styles = StyleSheet.create({
   },
   modeTabOn: { backgroundColor: 'rgba(255,255,255,0.92)', borderColor: 'white' },
   modeTabText: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
-  modeTabTextOn: { color: '#4A2A80' },
+  modeTabTextOn: { color: '#100A02' },
   chartCard: { marginHorizontal: 18, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 22, padding: 18 },
   chartHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   legendRow: { flexDirection: 'row', gap: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { fontSize: 11, color: 'rgba(43,26,82,0.55)', fontWeight: '500' },
+  legendText: { fontSize: 11, color: 'rgba(44,30,12,0.55)', fontWeight: '500' },
   cardLabel: {
-    fontSize: 12, fontWeight: '600', color: 'rgba(43,26,82,0.5)',
+    fontSize: 12, fontWeight: '600', color: 'rgba(44,30,12,0.5)',
     letterSpacing: 1, textTransform: 'uppercase', marginBottom: 12,
   },
   chartLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, paddingHorizontal: 4 },
-  chartLbl: { fontSize: 10, color: 'rgba(43,26,82,0.45)', fontWeight: '600', flex: 1, textAlign: 'center' },
+  chartLbl: { fontSize: 10, color: 'rgba(44,30,12,0.45)', fontWeight: '600', flex: 1, textAlign: 'center' },
   moodAvgCard: {
     marginHorizontal: 18, marginTop: 12, backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: 22, paddingVertical: 18, paddingHorizontal: 16,
   },
   moodAvgRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: 'rgba(123,91,169,0.06)', borderRadius: 16, paddingVertical: 14,
+    backgroundColor: 'rgba(168,136,40,0.06)', borderRadius: 16, paddingVertical: 14,
   },
   moodAvgSlot: { flex: 1, alignItems: 'center', gap: 5 },
-  avgTag: { fontSize: 10, fontWeight: '700', color: 'rgba(43,26,82,0.5)', letterSpacing: 1.4, textTransform: 'uppercase' },
-  moodAvgVal: { fontSize: 14, fontWeight: '700', color: '#2B1A52' },
+  avgTag: { fontSize: 10, fontWeight: '700', color: 'rgba(44,30,12,0.5)', letterSpacing: 1.4, textTransform: 'uppercase' },
+  moodAvgVal: { fontSize: 14, fontWeight: '700', color: '#2C1E0C' },
   moodAvgArrow: { alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   deltaPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
   deltaPillText: { fontSize: 12, fontWeight: '700' },
@@ -645,59 +658,59 @@ const styles = StyleSheet.create({
   deltaUpText: { color: '#1A6B44' },
   deltaDown: { backgroundColor: 'rgba(138,24,64,0.12)' },
   deltaDownText: { color: '#8A1840' },
-  deltaNeutral: { backgroundColor: 'rgba(43,26,82,0.08)' },
-  deltaNeutralText: { color: 'rgba(43,26,82,0.55)' },
+  deltaNeutral: { backgroundColor: 'rgba(44,30,12,0.08)' },
+  deltaNeutralText: { color: 'rgba(44,30,12,0.55)' },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   switchTabs: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(123,91,169,0.08)',
+    backgroundColor: 'rgba(168,136,40,0.08)',
     borderRadius: 10,
     padding: 2,
   },
   switchTab: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
   switchTabOn: { backgroundColor: 'white' },
-  switchTabText: { fontSize: 11, fontWeight: '600', color: 'rgba(43,26,82,0.55)' },
-  switchTabTextOn: { color: '#5C3E9C' },
+  switchTabText: { fontSize: 11, fontWeight: '600', color: 'rgba(44,30,12,0.55)' },
+  switchTabTextOn: { color: '#A88828' },
   bestTimeHero: {
-    backgroundColor: 'rgba(123,91,169,0.06)',
+    backgroundColor: 'rgba(168,136,40,0.06)',
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 12,
     alignItems: 'center',
   },
-  bestTimeLbl: { fontSize: 12, color: 'rgba(43,26,82,0.55)', fontWeight: '500' },
-  bestTimeRange: { fontSize: 22, fontWeight: '700', color: '#2B1A52', marginTop: 4 },
+  bestTimeLbl: { fontSize: 12, color: 'rgba(44,30,12,0.55)', fontWeight: '500' },
+  bestTimeRange: { fontSize: 22, fontWeight: '700', color: '#2C1E0C', marginTop: 4 },
   bestTimeBars: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 14, height: 80, gap: 4 },
   bestTimeBarCol: { flex: 1, alignItems: 'center', gap: 4, justifyContent: 'flex-end', height: '100%' },
   bestTimeBarTrack: { width: '100%', height: 56, justifyContent: 'flex-end' },
-  bestTimeBarFill: { width: '100%', backgroundColor: 'rgba(123,91,169,0.45)', borderRadius: 4 },
-  bestTimeBarLbl: { fontSize: 10, color: 'rgba(43,26,82,0.5)', fontWeight: '600' },
+  bestTimeBarFill: { width: '100%', backgroundColor: 'rgba(168,136,40,0.45)', borderRadius: 4 },
+  bestTimeBarLbl: { fontSize: 10, color: 'rgba(44,30,12,0.5)', fontWeight: '600' },
   mbcRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: 'rgba(123,91,169,0.06)',
+    backgroundColor: 'rgba(168,136,40,0.06)',
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
-  mbcFood: { fontSize: 14, fontWeight: '700', color: '#2B1A52', textTransform: 'capitalize' },
-  mbcSub: { fontSize: 12, color: 'rgba(43,26,82,0.52)', marginTop: 2 },
-  moodAvgFooter: { fontSize: 12, color: 'rgba(43,26,82,0.45)', textAlign: 'center', marginTop: 10 },
+  mbcFood: { fontSize: 14, fontWeight: '700', color: '#2C1E0C', textTransform: 'capitalize' },
+  mbcSub: { fontSize: 12, color: 'rgba(44,30,12,0.52)', marginTop: 2 },
+  moodAvgFooter: { fontSize: 12, color: 'rgba(44,30,12,0.45)', textAlign: 'center', marginTop: 10 },
   totalCard: {
     marginHorizontal: 18, marginTop: 12, backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: 22, paddingVertical: 18, paddingHorizontal: 20,
   },
-  totalVal: { fontSize: 26, fontWeight: '700', color: '#2B1A52' },
-  totalSub: { fontSize: 13, color: 'rgba(43,26,82,0.52)', marginTop: 3 },
+  totalVal: { fontSize: 26, fontWeight: '700', color: '#2C1E0C' },
+  totalSub: { fontSize: 13, color: 'rgba(44,30,12,0.52)', marginTop: 3 },
   timeCard: {
     marginHorizontal: 18, marginTop: 12, backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: 22, paddingVertical: 18, paddingHorizontal: 16,
   },
   heatmapHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4 },
   heatmapRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4, gap: 4 },
-  heatmapDayLbl: { width: 26, fontSize: 10, fontWeight: '700', color: 'rgba(43,26,82,0.55)', textAlign: 'center' },
-  heatmapHourLbl: { flex: 1, fontSize: 9, fontWeight: '600', color: 'rgba(43,26,82,0.42)', textAlign: 'center' },
+  heatmapDayLbl: { width: 26, fontSize: 10, fontWeight: '700', color: 'rgba(44,30,12,0.55)', textAlign: 'center' },
+  heatmapHourLbl: { flex: 1, fontSize: 9, fontWeight: '600', color: 'rgba(44,30,12,0.42)', textAlign: 'center' },
   heatmapCell: {
     flex: 1, height: 22, borderRadius: 6,
     alignItems: 'center', justifyContent: 'center',
@@ -708,9 +721,9 @@ const styles = StyleSheet.create({
     borderRadius: 22, paddingVertical: 18, paddingHorizontal: 20,
   },
   themeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  themeName: { fontSize: 13, fontWeight: '600', color: '#2B1A52', width: 90, textTransform: 'capitalize' },
-  barBg: { flex: 1, height: 8, backgroundColor: 'rgba(43,26,82,0.08)', borderRadius: 4, overflow: 'hidden' },
-  bar: { height: '100%', backgroundColor: '#7B5BA9', borderRadius: 4 },
-  themePct: { fontSize: 12, color: 'rgba(43,26,82,0.5)', fontWeight: '500', width: 28, textAlign: 'right' },
-  subText: { fontSize: 13, color: 'rgba(43,26,82,0.4)', textAlign: 'center', paddingVertical: 12 },
+  themeName: { fontSize: 13, fontWeight: '600', color: '#2C1E0C', width: 90, textTransform: 'capitalize' },
+  barBg: { flex: 1, height: 8, backgroundColor: 'rgba(44,30,12,0.08)', borderRadius: 4, overflow: 'hidden' },
+  bar: { height: '100%', backgroundColor: '#D4AF5A', borderRadius: 4 },
+  themePct: { fontSize: 12, color: 'rgba(44,30,12,0.5)', fontWeight: '500', width: 28, textAlign: 'right' },
+  subText: { fontSize: 13, color: 'rgba(44,30,12,0.4)', textAlign: 'center', paddingVertical: 12 },
 });

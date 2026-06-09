@@ -1,4 +1,4 @@
-import type { Mood, CravingMode, Session, DailyMood, PriorSessionSummary, Message } from '@/types';
+import type { Mood, Intensity, CravingMode, Session, DailyMood, PriorSessionSummary, Message } from '@/types';
 import { supabase } from './supabase';
 
 export async function fetchSessions(userId: string, limit = 50): Promise<Session[]> {
@@ -32,10 +32,11 @@ export async function fetchSession(sessionId: string): Promise<Session | null> {
  */
 export async function insertCompletedSession(args: {
   user_id: string;
-  food: string;
+  cigarette_type: string;
+  trigger: string;
   mode: CravingMode;
-  mood_before: Mood;
-  mood_after: Mood;
+  intensity_before: Intensity;
+  intensity_after: Intensity;
   duration: number;
   recap_text: string;
   messages: Message[];
@@ -45,10 +46,11 @@ export async function insertCompletedSession(args: {
     .from('sessions')
     .insert({
       user_id: args.user_id,
-      food: args.food,
+      cigarette_type: args.cigarette_type,
+      trigger: args.trigger,
       mode: args.mode,
-      mood_before: args.mood_before,
-      mood_after: args.mood_after,
+      intensity_before: args.intensity_before,
+      intensity_after: args.intensity_after,
       duration: args.duration,
       recap_text: args.recap_text,
       messages: args.messages,
@@ -72,7 +74,7 @@ export async function fetchPriorSessionSummaries(
 ): Promise<PriorSessionSummary[]> {
   const { data, error } = await supabase
     .from('sessions')
-    .select('created_at, food, duration, mood_before, recap_text')
+    .select('created_at, cigarette_type, "trigger", duration, intensity_before, recap_text')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -81,9 +83,10 @@ export async function fetchPriorSessionSummaries(
 
   return (data ?? []).map((row) => ({
     date: row.created_at.split('T')[0],
-    food: row.food,
+    cigarette_type: row.cigarette_type,
+    trigger: row.trigger ?? '',
     duration: row.duration,
-    mood_before: row.mood_before as Mood,
+    intensity_before: row.intensity_before as Intensity,
     summary: row.recap_text?.slice(0, 200) ?? '',
   }));
 }
@@ -184,14 +187,14 @@ export async function fetchTodayMood(userId: string): Promise<Mood | null> {
   return data.mood as Mood;
 }
 
-export async function fetchTopFoods(
+export async function fetchTopCravings(
   userId: string,
   since: string,
   mode?: CravingMode,
 ): Promise<{ food: string; count: number }[]> {
   let q = supabase
     .from('sessions')
-    .select('food, mode')
+    .select('cigarette_type, mode')
     .eq('user_id', userId)
     .gte('created_at', since);
   if (mode) q = q.eq('mode', mode);
@@ -201,7 +204,7 @@ export async function fetchTopFoods(
 
   const counts: Record<string, number> = {};
   for (const row of data) {
-    const f = ((row as any).food as string)?.trim() || 'craving';
+    const f = ((row as any).cigarette_type as string)?.trim() || 'cigarette';
     counts[f] = (counts[f] ?? 0) + 1;
   }
 
@@ -297,8 +300,8 @@ function buildMoodSeries(rows: Session[], since: Date, now: Date): MoodPoint[] {
     const t = new Date(s.created_at).getTime();
     if (t < since.getTime() || t > now.getTime()) continue;
     const idx = Math.min(BUCKETS - 1, Math.floor((t - since.getTime()) / bucketMs));
-    if (s.mood_before) before[idx].push(s.mood_before);
-    if (s.mood_after) after[idx].push(s.mood_after);
+    if (s.intensity_before) before[idx].push(s.intensity_before);
+    if (s.intensity_after) after[idx].push(s.intensity_after);
   }
 
   const isShortRange = spanMs <= 8 * 24 * 60 * 60 * 1000; // ≤ ~8 days
@@ -343,13 +346,14 @@ export async function fetchSessionStats(
   let feed = 0, breathe = 0;
 
   for (const s of rows) {
-    if (s.mode === 'feed') feed++; else breathe++;
+    if (s.mode === 'chat') feed++; else breathe++;
     durSum += s.duration ?? 0;
 
-    if (s.mood_before) { beforeSum += s.mood_before; beforeN++; }
-    if (s.mood_after) { afterSum += s.mood_after; afterN++; }
-    if (s.mood_before && s.mood_after) {
-      deltaSum += s.mood_after - s.mood_before;
+    // Intensity: lower-after is the good outcome, so delta = before − after (positive = relief).
+    if (s.intensity_before) { beforeSum += s.intensity_before; beforeN++; }
+    if (s.intensity_after) { afterSum += s.intensity_after; afterN++; }
+    if (s.intensity_before && s.intensity_after) {
+      deltaSum += s.intensity_before - s.intensity_after;
       deltaN++;
     }
 
@@ -358,19 +362,19 @@ export async function fetchSessionStats(
     const hbIdx = hourBucketIndex(d.getHours());
     byWeekdayHour[wdIdx][hbIdx]++;
 
-    if (s.mood_before && s.mood_after) {
-      bucketDeltas[hbIdx].sum += s.mood_after - s.mood_before;
+    if (s.intensity_before && s.intensity_after) {
+      bucketDeltas[hbIdx].sum += s.intensity_before - s.intensity_after;
       bucketDeltas[hbIdx].n++;
     }
 
-    const food = (s.food ?? '').trim() || (s.mode === 'breathe' ? 'breath' : 'craving');
+    const food = (s.cigarette_type ?? '').trim() || (s.mode === 'breathe' ? 'breath' : 'cigarette');
     foodCounts[food] = (foodCounts[food] ?? 0) + 1;
 
     if (!foodMood[food]) foodMood[food] = { beforeSum: 0, beforeN: 0, afterSum: 0, afterN: 0, deltaSum: 0, deltaN: 0 };
     const fm = foodMood[food];
-    if (s.mood_before) { fm.beforeSum += s.mood_before; fm.beforeN++; }
-    if (s.mood_after) { fm.afterSum += s.mood_after; fm.afterN++; }
-    if (s.mood_before && s.mood_after) { fm.deltaSum += s.mood_after - s.mood_before; fm.deltaN++; }
+    if (s.intensity_before) { fm.beforeSum += s.intensity_before; fm.beforeN++; }
+    if (s.intensity_after) { fm.afterSum += s.intensity_after; fm.afterN++; }
+    if (s.intensity_before && s.intensity_after) { fm.deltaSum += s.intensity_before - s.intensity_after; fm.deltaN++; }
   }
 
   const sinceDate = new Date(since);

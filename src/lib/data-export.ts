@@ -143,7 +143,7 @@ export async function exportUserDataAsCsv(userId: string): Promise<ExportResult>
 
     const sections: string[] = [];
 
-    sections.push(`# Noit data export — generated ${now.toISOString()}`);
+    sections.push(`# Poof data export — generated ${now.toISOString()}`);
     sections.push(`# User: ${profile[0]?.email ?? userId}`);
     sections.push('');
 
@@ -160,8 +160,8 @@ export async function exportUserDataAsCsv(userId: string): Promise<ExportResult>
     sections.push('\n=== HISTORY — SESSIONS ===');
     sections.push(
       buildCsv(sessions, [
-        'id', 'created_at', 'food', 'mode', 'duration',
-        'mood_before', 'mood_after', 'recap_text',
+        'id', 'created_at', 'cigarette_type', 'trigger', 'mode', 'duration',
+        'intensity_before', 'intensity_after', 'recap_text',
       ]),
     );
 
@@ -209,7 +209,7 @@ export async function exportUserDataAsCsv(userId: string): Promise<ExportResult>
 
     await Sharing.shareAsync(fileUri, {
       mimeType: 'text/csv',
-      dialogTitle: 'Your Noit data export',
+      dialogTitle: 'Your Poof data export',
       UTI: 'public.comma-separated-values-text',
     });
 

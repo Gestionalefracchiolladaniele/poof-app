@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { Noit } from '@/components/Noit';
+import { Poof } from '@/components/Poof';
 import { PaywallModal } from '@/components/PaywallModal';
-import { PurpleBg } from '@/components/PurpleBg';
+import { DarkBg } from '@/components/DarkBg';
 import { TabBar } from '@/components/TabBar';
+import { palette } from '@/lib/theme';
 import { NotificationCenter } from '@/features/notifications/NotificationCenter';
 import { useNotificationStore } from '@/features/notifications/notification-store';
 import { useAuth, useAuthActions, useAuthStore } from '@/lib/auth-store';
@@ -17,7 +18,7 @@ import { formatDuration } from '@/lib/format';
 import {
   cancelSessionReminder,
   registerForPushNotifications,
-  scheduleDailySessionReminder,
+  scheduleDailySessionReminders,
 } from '@/lib/push-notifications';
 import {
   useRecentSessions,
@@ -52,13 +53,13 @@ function normalizeTime(input: string): string | null {
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
 
-function moodLabelFromAvg(m: number | null): string {
+function intensityLabelFromAvg(m: number | null): string {
   if (m === null) return '—';
-  if (m >= 4.5) return 'Great';
-  if (m >= 3.5) return 'Good';
-  if (m >= 2.5) return 'OK';
-  if (m >= 1.5) return 'Low';
-  return 'Hard';
+  if (m >= 4.5) return 'Intense';
+  if (m >= 3.5) return 'Strong';
+  if (m >= 2.5) return 'Moderate';
+  if (m >= 1.5) return 'Mild';
+  return 'Faint';
 }
 
 export default function ProfileScreen() {
@@ -77,7 +78,12 @@ export default function ProfileScreen() {
   const [savingNotif, setSavingNotif] = useState(false);
   const [exporting, setExporting] = useState(false);
   const notificationsEnabled = user?.notifications_enabled ?? true;
-  const checkInTime = user?.check_in_time ?? '21:00';
+  // check_in_time stores the active reminder times as a comma-separated list
+  // (e.g. "09:00,21:00"). One value (no comma) is still valid. Empty → none.
+  const activeTimes = useMemo(() => {
+    const raw = user?.check_in_time ?? '21:00';
+    return new Set(raw.split(',').map((t) => t.trim()).filter(Boolean));
+  }, [user?.check_in_time]);
   const unreadCount = useNotificationStore((s) => s.unreadCount);
   const fetchUnread = useNotificationStore.getState().fetchNotifications;
 
@@ -101,6 +107,27 @@ export default function ProfileScreen() {
     }
   }, [user?.reminder_presets]);
 
+  // Persist the active reminder times + reschedule all of them.
+  const applyActiveTimes = async (times: Set<string>) => {
+    const list = [...times];
+    try {
+      await updateUser({ check_in_time: list.join(',') });
+      if (notificationsEnabled) {
+        await scheduleDailySessionReminders(list);
+      }
+    } catch (e: any) {
+      Alert.alert('Could not update', e?.message ?? String(e));
+    }
+  };
+
+  // Toggle a preset's time in/out of the active set (multi-select).
+  const togglePreset = async (time: string) => {
+    const next = new Set(activeTimes);
+    if (next.has(time)) next.delete(time);
+    else next.add(time);
+    await applyActiveTimes(next);
+  };
+
   const commitEdit = async () => {
     if (!editingPreset) return;
     const normalized = normalizeTime(editDraft);
@@ -108,6 +135,7 @@ export default function ProfileScreen() {
       Alert.alert('Invalid time', 'Please enter a time like 08:30 or 21:00.');
       return;
     }
+    const oldTime = presetTimes[editingPreset];
     const updatedPresets = { ...presetTimes, [editingPreset]: normalized };
     setPresetTimes(updatedPresets);
     try {
@@ -115,9 +143,12 @@ export default function ProfileScreen() {
     } catch (e) {
       console.warn('[profile] could not persist reminder presets', e);
     }
-    // If the user edited the currently active preset, re-schedule the reminder.
-    if (presetTimes[editingPreset] === checkInTime) {
-      await updateCheckInTime(normalized);
+    // If this preset was active, swap its old time for the new one.
+    if (activeTimes.has(oldTime)) {
+      const next = new Set(activeTimes);
+      next.delete(oldTime);
+      next.add(normalized);
+      await applyActiveTimes(next);
     }
     setEditingPreset(null);
     setEditDraft('');
@@ -135,18 +166,13 @@ export default function ProfileScreen() {
     setSavingNotif(true);
     try {
       const newEnabled = !notificationsEnabled;
-      // If turning ON, request OS-level permission first
       if (newEnabled) {
-        const token = await registerForPushNotifications();
-        if (!token) {
-          Alert.alert(
-            'Permission needed',
-            'Enable notifications in your device settings to get reminders from Noit.',
-          );
-          setSavingNotif(false);
-          return;
-        }
-        await scheduleDailySessionReminder(checkInTime);
+        // Ask for OS permission (no-op / null on web). We don't block on it:
+        // local reminders are still scheduled and the preference is saved, so
+        // the toggle always responds. On a real device the permission prompt
+        // appears; if denied, reminders simply won't fire until re-enabled.
+        await registerForPushNotifications().catch(() => null);
+        await scheduleDailySessionReminders([...activeTimes]).catch(() => 0);
       } else {
         await cancelSessionReminder();
       }
@@ -155,17 +181,6 @@ export default function ProfileScreen() {
       Alert.alert('Could not update', e?.message ?? String(e));
     } finally {
       setSavingNotif(false);
-    }
-  };
-
-  const updateCheckInTime = async (newTime: string) => {
-    try {
-      await updateUser({ check_in_time: newTime });
-      if (notificationsEnabled) {
-        await scheduleDailySessionReminder(newTime);
-      }
-    } catch (e: any) {
-      Alert.alert('Could not update', e?.message ?? String(e));
     }
   };
 
@@ -218,8 +233,8 @@ export default function ProfileScreen() {
 
   const totalSessions = sessions.length;
   const totalSec = sessions.reduce((acc, s) => acc + (s.duration ?? 0), 0);
-  const moodValid = sessions.filter((s) => s.mood_after).map((s) => s.mood_after as number);
-  const avgMood = moodValid.length ? moodValid.reduce((a, b) => a + b, 0) / moodValid.length : null;
+  const intensityValid = sessions.filter((s) => s.intensity_after).map((s) => s.intensity_after as number);
+  const avgIntensity = intensityValid.length ? intensityValid.reduce((a, b) => a + b, 0) / intensityValid.length : null;
 
   const memberSince = (() => {
     const dStr = user?.created_at;
@@ -255,7 +270,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.screen}>
-      <PurpleBg />
+      <DarkBg />
 
       <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} />
       <PrivacyModal
@@ -286,7 +301,7 @@ export default function ProfileScreen() {
 
         {/* Hero */}
         <PulseCard style={styles.hero}>
-          <Noit state="happy" size={90} glow={false} />
+          <Poof state="happy" size={80} glow={false} />
           <View style={{ flex: 1 }}>
             <Text style={styles.streak}>{streak} <Text style={{ fontSize: 24 }}>🔥</Text></Text>
             <Text style={styles.streakLbl}>
@@ -303,8 +318,8 @@ export default function ProfileScreen() {
         {/* Stats */}
         <View style={styles.stats}>
           <PulseCard style={styles.statCard}>
-            <Text style={[styles.statVal, { color: '#5C3E9C' }]}>{moodLabelFromAvg(avgMood)}</Text>
-            <Text style={styles.statLbl}>Avg. mood</Text>
+            <Text style={[styles.statVal, { color: palette.goldDark }]}>{intensityLabelFromAvg(avgIntensity)}</Text>
+            <Text style={styles.statLbl}>Avg. craving</Text>
           </PulseCard>
           <PulseCard style={styles.statCard}>
             <Text style={styles.statVal}>{formatDuration(totalSec)}</Text>
@@ -327,9 +342,9 @@ export default function ProfileScreen() {
               value={notificationsEnabled}
               onValueChange={toggleNotifications}
               disabled={savingNotif}
-              trackColor={{ false: 'rgba(43,26,82,0.15)', true: '#7B5BA9' }}
+              trackColor={{ false: 'rgba(44,30,12,0.15)', true: '#D4AF5A' }}
               thumbColor="white"
-              ios_backgroundColor="rgba(43,26,82,0.15)"
+              ios_backgroundColor="rgba(44,30,12,0.15)"
             />
           </View>
           {notificationsEnabled && (
@@ -338,7 +353,7 @@ export default function ProfileScreen() {
               <View style={styles.timeRow}>
                 {DEFAULT_PRESETS.map((p) => {
                   const t = presetTimes[p.id];
-                  const sel = checkInTime === t;
+                  const sel = activeTimes.has(t);
                   const editing = editingPreset === p.id;
                   if (editing) {
                     return (
@@ -349,7 +364,7 @@ export default function ProfileScreen() {
                           value={editDraft}
                           onChangeText={setEditDraft}
                           placeholder="HH:MM"
-                          placeholderTextColor="rgba(43,26,82,0.35)"
+                          placeholderTextColor="rgba(44,30,12,0.35)"
                           keyboardType="numbers-and-punctuation"
                           autoFocus
                           maxLength={5}
@@ -364,17 +379,9 @@ export default function ProfileScreen() {
                     <Pressable
                       key={p.id}
                       style={[styles.timeChip, sel && styles.timeChipSel]}
-                      onPress={() => {
-                        // First tap selects the card. Second tap on the SAME selected card opens edit.
-                        if (sel) {
-                          setEditingPreset(p.id);
-                          setEditDraft(t);
-                        } else {
-                          updateCheckInTime(t);
-                        }
-                      }}
+                      onPress={() => togglePreset(t)}
                       onLongPress={() => {
-                        // Long-press always opens edit, even on unselected chips
+                        // Long-press opens edit on any chip.
                         setEditingPreset(p.id);
                         setEditDraft(t);
                       }}
@@ -390,7 +397,9 @@ export default function ProfileScreen() {
                 })}
               </View>
               <Text style={styles.timeHint}>
-                {editingPreset ? 'Type a time like 08:30 — done auto-saves' : 'Tap to select · long-press to edit'}
+                {editingPreset
+                  ? 'Type a time like 08:30 — done auto-saves'
+                  : 'Tap to turn each reminder on/off · long-press to edit the time'}
               </Text>
             </View>
           )}
@@ -400,7 +409,7 @@ export default function ProfileScreen() {
             <View style={styles.menuIcon}><MenuSvg id="star" /></View>
             <Text style={styles.menuLbl}>Subscription</Text>
             <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-              <Path d="M6 4l4 4-4 4" stroke="rgba(43,26,82,0.3)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M6 4l4 4-4 4" stroke="rgba(44,30,12,0.3)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
           </Pressable>
 
@@ -409,7 +418,7 @@ export default function ProfileScreen() {
             <View style={styles.menuIcon}><MenuSvg id="lock" /></View>
             <Text style={styles.menuLbl}>Privacy & data</Text>
             <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-              <Path d="M6 4l4 4-4 4" stroke="rgba(43,26,82,0.3)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M6 4l4 4-4 4" stroke="rgba(44,30,12,0.3)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
           </Pressable>
 
@@ -418,7 +427,7 @@ export default function ProfileScreen() {
             <View style={styles.menuIcon}><MenuSvg id="info" /></View>
             <Text style={styles.menuLbl}>Help & Support</Text>
             <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-              <Path d="M6 4l4 4-4 4" stroke="rgba(43,26,82,0.3)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M6 4l4 4-4 4" stroke="rgba(44,30,12,0.3)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
           </Pressable>
         </PulseCard>
@@ -434,7 +443,7 @@ export default function ProfileScreen() {
 }
 
 
-/* ═════ Privacy & Help Modals — full-screen with PurpleBg (matches Subscription) ═════ */
+/* ═════ Privacy & Help Modals — full-screen with DarkBg (matches Subscription) ═════ */
 
 function PrivacyModal({
   visible,
@@ -451,8 +460,8 @@ function PrivacyModal({
 }) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#6A4AAC', overflow: 'hidden' }}>
-        <PurpleBg />
+      <View style={{ flex: 1, backgroundColor: palette.bgPrimary, overflow: 'hidden' }}>
+        <DarkBg />
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <View style={modalStyles.hero}>
             <Pressable onPress={onClose} style={modalStyles.backBtn}>
@@ -464,7 +473,7 @@ function PrivacyModal({
               <Text style={modalStyles.heroLabelText}>✦ Privacy & Data</Text>
             </View>
             <View style={{ marginTop: 14 }}>
-              <Noit state="curious" size={130} glow={false} />
+              <Poof state="curious" size={120} glow={false} />
             </View>
           </View>
 
@@ -477,14 +486,14 @@ function PrivacyModal({
             <Text style={modalStyles.section}>What we collect</Text>
             <Text style={modalStyles.body}>
               • Your name and email (from Google sign-in){'\n'}
-              • Your session conversations with Noit{'\n'}
-              • Your mood entries and craving patterns{'\n'}
+              • Your session conversations with Poof{'\n'}
+              • Your craving intensity entries and patterns{'\n'}
               • Anonymous usage data to improve the app
             </Text>
 
             <Text style={modalStyles.section}>How we use it</Text>
             <Text style={modalStyles.body}>
-              Your data helps Noit personalize sessions and notice patterns over time. We never share it with third parties or use it for ads. Your conversations stay between you and Noit.
+              Your data helps Poof personalize sessions and notice patterns over time. We never share it with third parties or use it for ads. Your conversations stay between you and Poof.{'\n\n'}Poof is a wellness companion for craving moments — not a medical program to quit smoking. To quit for good, talk to your doctor.
             </Text>
 
             <Text style={modalStyles.section}>Your rights</Text>
@@ -524,8 +533,12 @@ function PrivacyModal({
 
 const FAQ = [
   {
-    q: 'How does Noit work?',
-    a: 'When a craving hits, you tell Noit what you want. Noit listens, eats the craving, and helps you sit with the feeling instead of acting on it. It\'s not about resisting — it\'s about being heard.',
+    q: 'How does Poof work?',
+    a: 'When a cigarette craving hits, you tell Poof what set it off. Poof listens and helps you ride out the moment instead of acting on it right away. It\'s not about willpower — it\'s about not being alone with the urge.',
+  },
+  {
+    q: 'Is Poof a quit-smoking program?',
+    a: 'No. Poof is a wellness companion for craving moments, not a medical program. If you want to quit for good, talk to your doctor — that\'s the right kind of support for it.',
   },
   {
     q: 'Why did my streak reset?',
@@ -533,23 +546,23 @@ const FAQ = [
   },
   {
     q: 'Is my data private?',
-    a: 'Yes. Conversations stay between you and Noit. We never sell or share your data. See Privacy & data for details.',
+    a: 'Yes. Conversations stay between you and Poof. We never sell or share your data. See Privacy & data for details.',
   },
   {
-    q: 'Feed vs Breathe — which should I pick?',
-    a: 'Feed (Talk) is for cravings tied to emotions — when you want to be heard. Breathe is for moments when words feel like too much, just 5 minutes of slow breath.',
+    q: 'Chat vs Breathe — which should I pick?',
+    a: 'Chat is for cravings tied to a feeling — when you want to talk it out. Breathe is for moments when words feel like too much, just 5 minutes of slow breath to let the urge pass.',
   },
   {
     q: 'How do I contact support?',
-    a: 'Email us at support@noit.app — we read every message.',
+    a: 'Email us at support@poof.app — we read every message.',
   },
 ];
 
 function HelpModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#6A4AAC', overflow: 'hidden' }}>
-        <PurpleBg />
+      <View style={{ flex: 1, backgroundColor: palette.bgPrimary, overflow: 'hidden' }}>
+        <DarkBg />
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <View style={modalStyles.hero}>
             <Pressable onPress={onClose} style={modalStyles.backBtn}>
@@ -561,7 +574,7 @@ function HelpModal({ visible, onClose }: { visible: boolean; onClose: () => void
               <Text style={modalStyles.heroLabelText}>✦ Help & Support</Text>
             </View>
             <View style={{ marginTop: 14 }}>
-              <Noit state="happy" size={130} glow={false} />
+              <Poof state="happy" size={120} glow={false} />
             </View>
           </View>
 
@@ -583,7 +596,7 @@ function HelpModal({ visible, onClose }: { visible: boolean; onClose: () => void
             <View style={modalStyles.contactBox}>
               <Text style={modalStyles.contactTitle}>Still need help?</Text>
               <Text style={modalStyles.contactBody}>
-                Email us at <Text style={{ fontWeight: '700', color: '#5C3E9C' }}>support@noit.app</Text> — we usually reply within 24 hours.
+                Email us at <Text style={{ fontWeight: '700', color: palette.goldDark }}>support@poof.app</Text> — we usually reply within 24 hours.
               </Text>
             </View>
 
@@ -600,37 +613,37 @@ function HelpModal({ visible, onClose }: { visible: boolean; onClose: () => void
 function MenuSvg({ id }: { id: string }) {
   if (id === 'star') return (
     <Svg width={18} height={18} viewBox="0 0 18 18" fill="none">
-      <Path d="M9 2l2 5h5l-4 3 1.5 5L9 12l-4.5 3L6 10 2 7h5z" stroke="#5C3E9C" strokeWidth={1.6} strokeLinejoin="round" />
+      <Path d="M9 2l2 5h5l-4 3 1.5 5L9 12l-4.5 3L6 10 2 7h5z" stroke="#A88828" strokeWidth={1.6} strokeLinejoin="round" />
     </Svg>
   );
   if (id === 'bell') return (
     <Svg width={18} height={18} viewBox="0 0 18 18" fill="none">
-      <Path d="M9 2a5 5 0 015 5c0 3-1.5 5-5 7C5.5 12 4 10 4 7a5 5 0 015-5z" stroke="#5C3E9C" strokeWidth={1.8} />
-      <Path d="M9 16a1.5 1.5 0 010-3" stroke="#5C3E9C" strokeWidth={1.8} strokeLinecap="round" />
+      <Path d="M9 2a5 5 0 015 5c0 3-1.5 5-5 7C5.5 12 4 10 4 7a5 5 0 015-5z" stroke="#A88828" strokeWidth={1.8} />
+      <Path d="M9 16a1.5 1.5 0 010-3" stroke="#A88828" strokeWidth={1.8} strokeLinecap="round" />
     </Svg>
   );
   if (id === 'clock') return (
     <Svg width={18} height={18} viewBox="0 0 18 18" fill="none">
-      <Circle cx="9" cy="9" r="7" stroke="#5C3E9C" strokeWidth={1.8} />
-      <Path d="M9 6v3l2 2" stroke="#5C3E9C" strokeWidth={1.8} strokeLinecap="round" />
+      <Circle cx="9" cy="9" r="7" stroke="#A88828" strokeWidth={1.8} />
+      <Path d="M9 6v3l2 2" stroke="#A88828" strokeWidth={1.8} strokeLinecap="round" />
     </Svg>
   );
   if (id === 'lock') return (
     <Svg width={18} height={18} viewBox="0 0 18 18" fill="none">
-      <Rect x="3" y="3" width="12" height="12" rx="3" stroke="#5C3E9C" strokeWidth={1.8} />
-      <Path d="M6 9h4" stroke="#5C3E9C" strokeWidth={1.8} strokeLinecap="round" />
+      <Rect x="3" y="3" width="12" height="12" rx="3" stroke="#A88828" strokeWidth={1.8} />
+      <Path d="M6 9h4" stroke="#A88828" strokeWidth={1.8} strokeLinecap="round" />
     </Svg>
   );
   return (
     <Svg width={18} height={18} viewBox="0 0 18 18" fill="none">
-      <Circle cx="9" cy="9" r="7" stroke="#5C3E9C" strokeWidth={1.8} />
-      <Path d="M9 8v4M9 6h.01" stroke="#5C3E9C" strokeWidth={1.8} strokeLinecap="round" />
+      <Circle cx="9" cy="9" r="7" stroke="#A88828" strokeWidth={1.8} />
+      <Path d="M9 8v4M9 6h.01" stroke="#A88828" strokeWidth={1.8} strokeLinecap="round" />
     </Svg>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#6A4AAC', overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: '#16100A', overflow: 'hidden' },
   scroll: { flex: 1 },
   header: {
     paddingHorizontal: 22, paddingTop: 60, paddingBottom: 16,
@@ -650,16 +663,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#E05C5C',
     alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 4,
-    borderWidth: 1.5, borderColor: '#6A4AAC',
+    borderWidth: 1.5, borderColor: '#16100A',
   },
   bellBadgeText: { color: 'white', fontSize: 10, fontWeight: '700' },
   timeSubItem: {
     paddingHorizontal: 18, paddingTop: 4, paddingBottom: 14,
-    borderTopWidth: 1, borderTopColor: 'rgba(43,26,82,0.06)',
+    borderTopWidth: 1, borderTopColor: 'rgba(44,30,12,0.06)',
     marginTop: -1,
   },
   timeSubLabel: {
-    fontSize: 11, fontWeight: '600', color: 'rgba(43,26,82,0.5)',
+    fontSize: 11, fontWeight: '600', color: 'rgba(44,30,12,0.5)',
     letterSpacing: 1, textTransform: 'uppercase',
     marginBottom: 10, marginTop: 4,
   },
@@ -668,23 +681,23 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     paddingVertical: 10, paddingHorizontal: 6,
-    backgroundColor: 'rgba(123,91,169,0.08)',
-    borderWidth: 1.5, borderColor: 'rgba(123,91,169,0.18)',
+    backgroundColor: 'rgba(168,136,40,0.08)',
+    borderWidth: 1.5, borderColor: 'rgba(168,136,40,0.18)',
     borderRadius: 14, alignItems: 'center',
     overflow: 'hidden',
   },
   timeChipSel: {
-    backgroundColor: 'rgba(123,91,169,0.18)',
-    borderColor: '#7B5BA9',
+    backgroundColor: 'rgba(168,136,40,0.18)',
+    borderColor: '#D4AF5A',
   },
-  timeChipText: { fontSize: 12, fontWeight: '600', color: 'rgba(43,26,82,0.65)' },
-  timeChipTextSel: { color: '#2B1A52' },
-  timeChipTime: { fontSize: 11, fontWeight: '500', color: 'rgba(43,26,82,0.45)', marginTop: 2 },
-  timeChipTimeSel: { color: '#5C3E9C', fontWeight: '700' },
+  timeChipText: { fontSize: 12, fontWeight: '600', color: 'rgba(44,30,12,0.65)' },
+  timeChipTextSel: { color: '#2C1E0C' },
+  timeChipTime: { fontSize: 11, fontWeight: '500', color: 'rgba(44,30,12,0.45)', marginTop: 2 },
+  timeChipTimeSel: { color: '#A88828', fontWeight: '700' },
   timeChipInput: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#5C3E9C',
+    color: '#A88828',
     paddingVertical: 2,
     paddingHorizontal: 4,
     backgroundColor: 'white',
@@ -694,10 +707,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
     includeFontPadding: false,
   },
-  timeChipCancel: { fontSize: 11, color: 'rgba(43,26,82,0.5)', marginTop: 2 },
+  timeChipCancel: { fontSize: 11, color: 'rgba(44,30,12,0.5)', marginTop: 2 },
   timeHint: {
     fontSize: 10,
-    color: 'rgba(43,26,82,0.4)',
+    color: 'rgba(44,30,12,0.4)',
     marginTop: 8,
     fontStyle: 'italic',
   },
@@ -706,23 +719,23 @@ const styles = StyleSheet.create({
     borderRadius: 26, paddingVertical: 22, paddingHorizontal: 20,
     flexDirection: 'row', alignItems: 'center', gap: 18,
   },
-  streak: { fontSize: 34, fontWeight: '700', color: '#2B1A52', lineHeight: 36 },
-  streakLbl: { fontSize: 13, color: 'rgba(43,26,82,0.55)', marginTop: 2 },
+  streak: { fontSize: 34, fontWeight: '700', color: '#2C1E0C', lineHeight: 36 },
+  streakLbl: { fontSize: 13, color: 'rgba(44,30,12,0.55)', marginTop: 2 },
   badge: {
-    backgroundColor: 'rgba(92,62,156,0.12)', borderRadius: 12,
+    backgroundColor: 'rgba(168,136,40,0.12)', borderRadius: 12,
     paddingVertical: 5, paddingHorizontal: 12, marginTop: 8, alignSelf: 'flex-start',
   },
-  badgeText: { fontSize: 12, fontWeight: '600', color: '#5C3E9C' },
+  badgeText: { fontSize: 12, fontWeight: '600', color: '#A88828' },
   stats: { marginTop: 12, marginHorizontal: 18, flexDirection: 'row', gap: 10 },
   statCard: {
     flex: 1, backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: 20, paddingVertical: 14, alignItems: 'center', gap: 3,
   },
-  statVal: { fontSize: 22, fontWeight: '700', color: '#2B1A52' },
-  statLbl: { fontSize: 11, color: 'rgba(43,26,82,0.5)', fontWeight: '500', textAlign: 'center' },
+  statVal: { fontSize: 22, fontWeight: '700', color: '#2C1E0C' },
+  statLbl: { fontSize: 11, color: 'rgba(44,30,12,0.5)', fontWeight: '500', textAlign: 'center' },
   section: {
     paddingHorizontal: 22, paddingTop: 20, paddingBottom: 10,
-    fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.42)',
+    fontSize: 12, fontWeight: '600', color: 'rgba(245,238,216,0.42)',
     letterSpacing: 1.5, textTransform: 'uppercase',
   },
   menu: {
@@ -732,21 +745,21 @@ const styles = StyleSheet.create({
   menuItem: {
     paddingVertical: 16, paddingHorizontal: 18,
     flexDirection: 'row', alignItems: 'center', gap: 14,
-    borderBottomWidth: 1, borderBottomColor: 'rgba(43,26,82,0.06)',
+    borderBottomWidth: 1, borderBottomColor: 'rgba(44,30,12,0.06)',
   },
   menuIcon: {
     width: 36, height: 36, borderRadius: 11,
-    backgroundColor: 'rgba(92,62,156,0.1)',
+    backgroundColor: 'rgba(168,136,40,0.1)',
     alignItems: 'center', justifyContent: 'center',
   },
-  menuLbl: { flex: 1, fontSize: 15, fontWeight: '500', color: '#2B1A52' },
+  menuLbl: { flex: 1, fontSize: 15, fontWeight: '500', color: '#2C1E0C' },
   signout: {
     marginHorizontal: 18, marginTop: 12,
     backgroundColor: 'rgba(255,255,255,0.6)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
     borderRadius: 20, paddingVertical: 15, alignItems: 'center',
   },
-  signoutText: { fontSize: 15, fontWeight: '600', color: '#5C3E9C' },
+  signoutText: { fontSize: 15, fontWeight: '600', color: '#A88828' },
 });
 
 const modalStyles = StyleSheet.create({
@@ -798,21 +811,21 @@ const modalStyles = StyleSheet.create({
   cardTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#2B1A52',
+    color: '#2C1E0C',
     textAlign: 'center',
     lineHeight: 30,
   },
-  cardTitleEm: { color: '#7B5BA9' },
+  cardTitleEm: { color: '#D4AF5A' },
   cardSub: {
     fontSize: 13.5,
-    color: 'rgba(43,26,82,0.52)',
+    color: 'rgba(44,30,12,0.52)',
     textAlign: 'center',
     marginTop: 6,
   },
   section: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#5C3E9C',
+    color: '#A88828',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
     marginTop: 22,
@@ -820,19 +833,19 @@ const modalStyles = StyleSheet.create({
   },
   body: {
     fontSize: 14,
-    color: 'rgba(43,26,82,0.85)',
+    color: 'rgba(44,30,12,0.85)',
     lineHeight: 22,
   },
   btnGhost: {
     marginTop: 22,
-    backgroundColor: 'rgba(123,91,169,0.1)',
+    backgroundColor: 'rgba(168,136,40,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(123,91,169,0.2)',
+    borderColor: 'rgba(168,136,40,0.2)',
     borderRadius: 16,
     paddingVertical: 14,
     alignItems: 'center',
   },
-  btnGhostText: { fontSize: 14, fontWeight: '700', color: '#5C3E9C' },
+  btnGhostText: { fontSize: 14, fontWeight: '700', color: '#A88828' },
   btnDanger: {
     marginTop: 10,
     backgroundColor: 'rgba(224,92,92,0.08)',
@@ -844,14 +857,14 @@ const modalStyles = StyleSheet.create({
   },
   btnDangerText: { fontSize: 14, fontWeight: '700', color: '#B84545' },
   btnLink: { marginTop: 14, paddingVertical: 6, alignItems: 'center' },
-  btnLinkText: { fontSize: 13, fontWeight: '600', color: '#7B5BA9' },
+  btnLinkText: { fontSize: 13, fontWeight: '600', color: '#D4AF5A' },
   btnCta: {
     marginTop: 22,
     paddingVertical: 18,
-    backgroundColor: '#7B5BA9',
+    backgroundColor: '#D4AF5A',
     borderRadius: 22,
     alignItems: 'center',
-    shadowColor: '#7B5BA9',
+    shadowColor: '#D4AF5A',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.4,
     shadowRadius: 30,
@@ -859,23 +872,23 @@ const modalStyles = StyleSheet.create({
   },
   btnCtaText: { color: 'white', fontSize: 16, fontWeight: '700' },
   faqItem: {
-    backgroundColor: 'rgba(123,91,169,0.06)',
+    backgroundColor: 'rgba(168,136,40,0.06)',
     borderWidth: 1,
-    borderColor: 'rgba(123,91,169,0.12)',
+    borderColor: 'rgba(168,136,40,0.12)',
     borderRadius: 16,
     padding: 14,
   },
-  faqQ: { fontSize: 14, fontWeight: '700', color: '#2B1A52' },
-  faqA: { fontSize: 13, color: 'rgba(43,26,82,0.7)', lineHeight: 20, marginTop: 5 },
+  faqQ: { fontSize: 14, fontWeight: '700', color: '#2C1E0C' },
+  faqA: { fontSize: 13, color: 'rgba(44,30,12,0.7)', lineHeight: 20, marginTop: 5 },
   contactBox: {
-    backgroundColor: 'rgba(123,91,169,0.1)',
+    backgroundColor: 'rgba(168,136,40,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(123,91,169,0.2)',
+    borderColor: 'rgba(168,136,40,0.2)',
     borderRadius: 18,
     padding: 16,
     marginTop: 16,
   },
-  contactTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A52' },
-  contactBody: { fontSize: 13, color: 'rgba(43,26,82,0.7)', lineHeight: 20, marginTop: 4 },
+  contactTitle: { fontSize: 14, fontWeight: '700', color: '#2C1E0C' },
+  contactBody: { fontSize: 13, color: 'rgba(44,30,12,0.7)', lineHeight: 20, marginTop: 4 },
 });
 

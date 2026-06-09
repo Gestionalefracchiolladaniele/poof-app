@@ -2,15 +2,21 @@ export type UserRole = 'user' | 'admin';
 
 export type SubscriptionStatus = 'free' | 'plus' | 'pro';
 
+/** Subjective craving intensity, 1 (faint) → 5 (overwhelming). */
+export type Intensity = 1 | 2 | 3 | 4 | 5;
+
+/** Generic daily mood, kept independent from craving intensity. */
 export type Mood = 1 | 2 | 3 | 4 | 5;
 
-export type CravingMode = 'feed' | 'breathe';
+/** Session mode: 'chat' (talk to Poof) or 'breathe'. */
+export type CravingMode = 'chat' | 'breathe';
 
-export type NoitState =
+/** Poof mascot variants. Mirrors the old NoitState; `eating` → `puffing`. */
+export type PoofVariant =
   | 'idle'
   | 'listening'
   | 'thinking'
-  | 'eating'
+  | 'puffing'
   | 'happy'
   | 'excited'
   | 'wink'
@@ -18,6 +24,18 @@ export type NoitState =
   | 'eyes_closed';
 
 export type CravingTime = 'morning' | 'afternoon' | 'evening';
+
+/** Smoking-craving trigger contexts (free 'other' allowed in UI). */
+export type Trigger =
+  | 'coffee'
+  | 'after_meal'
+  | 'stress'
+  | 'boredom'
+  | 'social'
+  | 'alcohol'
+  | 'driving'
+  | 'waking'
+  | 'other';
 
 export type FeelingTopic =
   | 'anxiety'
@@ -54,7 +72,7 @@ export interface User {
 
 export interface Message {
   id: string;
-  role: 'user' | 'noit';
+  role: 'user' | 'poof';
   text: string;
   timestamp: number;
 }
@@ -62,11 +80,12 @@ export interface Message {
 export interface Session {
   id: string;
   user_id: string;
-  food: string;
+  cigarette_type: string;
+  trigger: string;
   mode: CravingMode;
   duration: number; // in seconds
-  mood_before: Mood;
-  mood_after: Mood;
+  intensity_before: Intensity;
+  intensity_after: Intensity;
   recap_text: string;
   messages: Message[];
   created_at: string;
@@ -74,9 +93,10 @@ export interface Session {
 
 export interface PriorSessionSummary {
   date: string; // YYYY-MM-DD
-  food: string;
+  cigarette_type: string;
+  trigger: string;
   duration: number;
-  mood_before: Mood;
+  intensity_before: Intensity;
   summary: string;
 }
 

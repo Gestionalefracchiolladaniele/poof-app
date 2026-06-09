@@ -26,24 +26,26 @@ const EXPO_PUBLIC_APP_ENV = (process.env.EXPO_PUBLIC_APP_ENV
   ?? 'development') as z.infer<typeof envSchema>['EXPO_PUBLIC_APP_ENV'];
 
 const BUNDLE_IDS = {
-  development: 'com.cartomanzia.development',
-  preview: 'com.cartomanzia.preview',
-  production: 'com.cartomanzia',
+  development: 'com.poof.app.development',
+  preview: 'com.poof.app.preview',
+  production: 'com.poof.app',
 } as const;
 
 const PACKAGES = {
-  development: 'com.cartomanzia.development',
-  preview: 'com.cartomanzia.preview',
-  production: 'com.cartomanzia',
+  development: 'com.poof.app.development',
+  preview: 'com.poof.app.preview',
+  production: 'com.poof.app',
 } as const;
 
+// Scheme must match the OAuth deep-link scheme used in the app code ('poof').
+// We keep it identical across environments so 'poof://auth/callback' always resolves.
 const SCHEMES = {
-  development: 'cartomanzia',
-  preview: 'cartomanzia.preview',
-  production: 'cartomanzia',
+  development: 'poof',
+  preview: 'poof',
+  production: 'poof',
 } as const;
 
-const NAME = 'Cartomanzia';
+const NAME = 'Poof';
 
 // Check if strict validation is required (before prebuild)
 const STRICT_ENV_VALIDATION = process.env.STRICT_ENV_VALIDATION === '1';

@@ -1,217 +1,198 @@
-# NOIT — Emotional Craving Wellness App
+# POOF — Smoking-Craving Wellness App
 
-Axolotl mascot **Noit** eats emotional cravings via 10-min AI chat. Target 18-28 EN. Zero shame, never clinical.
-**Stack:** Expo 54 / RN 0.81 / TS strict / Expo Router / Supabase+Google OAuth · Zustand · AsyncStorage · **Gemini 2.5 Flash-Lite** (single-shot + synthetic typewriter) · Reanimated 4 · react-native-svg · expo-linear-gradient · RevenueCat (TODO) · **pnpm**
+Anthropomorphic cigarette mascot **Poof** rides out cigarette cravings via AI chat or guided breathing. Target 18-28 EN. Zero shame, never clinical, **NOT a quit-smoking program / medical device**.
+**Stack:** Expo 54 / RN 0.81 / TS strict / Expo Router / Supabase+Google OAuth · Zustand · AsyncStorage · **Gemini 2.5 Flash-Lite** (single-shot + synthetic typewriter) · Reanimated 4 · **`@shopify/react-native-skia` 2.2.12 (mascotte Poof — GPU canvas)** · react-native-svg (icone/sfondi statici NON-mascotte) · expo-linear-gradient · RevenueCat (TODO) · **pnpm**. Rebrand da Noit (ex axolotl/emotional-eating) — rinomine reali, no alias, migration vera.
 
-## Mascot — Noit
-Chubby axolotl (Kirby). Body `#BCA8EE` · Belly `#D8C8FA` 60% · Cheeks `#F2B8CC` · Fins/Plumes `#A484D4`/`#C8B4F4` · Eyes `#1E1240` · Mouth `#F5A0B8` · Sparkle `#F5E060` · Aura radial white 28%→0. **ViewBox `-20 -22 240 252`** (height `size * 1.15`) — extended margins per mai tagliare mani/piedi/forchetta/piumini.
-**9 variants** (`NoitVariant`): `idle` · `listening` (head tilt + L fin up) · `thinking` · `eating` (X eyes, puffy cheeks 26×19, open mouth) · `happy` (^^ eyes, open mouth) · `excited` (star eyes r=15) · `wink` (L star + R closed) · `curious` (pupils up-left) · `eyes_closed` (downward arc, BreatheScreen).
-**Animations** (Reanimated `useAnimatedProps` for SVG — NOT `useAnimatedStyle`): `breathe` 1→1.034 @3.6s · eating 1.02↔1.12 @560ms + `jiggle` 0.97↔1.05 X/Y opposti · `blink` scaleY→0.07 @4.8s · `finL/R` ±8°/5° @3.6s · `float` 0→-7px @4s · `tilt` 0→-6° @4.2s · `antenna` (now drives plume-tip stars sway) `rotate(antenna*0.6, 100 30)` ±5° @4s · `sparkle` 0→1 @2.4s delays 0/800/1500ms.
-**useEffect split (critical):** `[state]` → `breathe`/`jiggle`/`tilt` (re-trigger eating wobble); `[]` mount only → `blink`/`finL/R`/`floatY`/`antenna`/`sp1/2/3`. **Static mode** (`static` prop): skip all `useEffect`, force `glow=false` + `showSparkles=false`. Safe per liste/chip — usata via `<NoitMini>` wrapper.
-**`eating` geometry** (Kirby puff): body `rx 96 ry 102 cy 118`, **head plumes scaled up**, belly `rx 68 ry 72 cy 130`, cheeks `rx 32 ry 24` cx 48/152, **fins fuori** cx 10/190 cy 130 rx 32 ry 18, **piedi sotto** cy 214 rx 22 ry 12. Mouth: dark ellipse rx 22 + pink interior + dark tongue.
-**✦ Signature (4 memorabili):**
-- **Axolotl head plumes** (3) — sostituiscono le "orecchie laterali" precedenti. Posizionate IN ALTO sulla testa, anatomia axolotl reale. Piumino sinistro cx 82 cy 18 rotate -22° · centro cx 100 cy 14 (slightly taller) · destro cx 118 cy 18 rotate +22°. Two-tone outer `#A484D4` rx 9 ry 15 + inner highlight `#C8B4F4` rx 6 ry 11. **Eating state**: scaled up + repositioned. Antenna+stella RIMOSSA.
-- **3 tiny stars on plume tips** — `#F5E060` con bordo `#E8C830` su ogni punta dei piumini (left ≈ 74,0 · center ≈ 100,-7 più grande · right ≈ 126,0). Animate via `antennaProps` (rotate `antenna*0.6` around `(100,30)`) per soft sway. Coordinate diverse per `eating` state.
-- **Bib** white `#FFFFFF` + bordo viola `#7B5BA9` 2px. **Visibile in TUTTI gli stati** (incluso `eating` con geometria scalata: cx 60-140 y 152-200, straps extended cx 10/190). Standard: y 142-188 con 2 horizontal straps che partono dal centro lati del bib (y 160) e si curvano fino ai lati del corpo (x 24/176 y 146). Stitching subtle `opacity 0.35`. **Stella gialla `#F5E060`** centrata (bordo `#E8C830`, shine `#FFF4A0`).
-- **Forchetta vera verticale** (no più rotate 18°) — posizionata SULLA mano destra (fin cx 172 cy 118). Grip CENTRATO a y 112-124 (= centro fin) cosicché la mano "stringe il punto medio". `<G transform>` solo `translate(14 12)` in eating. **4 rebbi sopra** `#E8E4F4` strokeWidth 4 con outline `#5C3E9C` 1.4 (visibilità) → fork head plate arrotondata + white highlight → **shaft `#E8E4F4`** strokeWidth 5 con outline scuro + white highlight → **grip wrap `#5C3E9C`** strokeWidth 7 al centro + 3 grip texture lines `#BCA8EE` → **stella `#F5E060` pommel sotto** (larger) + shine `#FFF4A0`. Visibile in ogni stato.
-- **Eye sparkle** (`Circle r=2.5 fill=white opacity=0.95`) top-left dentro ogni pupilla su `idle`/`listening`/`curious`/`thinking`/`wink`; r=3 in `excited`.
+## Legalità (vincolo di prodotto)
+Poof è **wellness companion**, NON dispositivo medico (MDR EU 2017/745 / FDA SaMD) NON programma di cessazione.
+**SAFE:** tracciare **craving intensity** (1-5, emozione soggettiva come "stress level" di Calm), trigger, mood, uso app · supporto emotivo, respirazione, distrazione.
+**VIETATO:** ❌ contare sigarette ("quante hai fumato?") ❌ claim medici ("X anni di vita / €X risparmiati") ❌ diagnosi ("dipendenza: alta") ❌ claim terapeutici ("smetti garantito in 30gg"). **Mai chiedere "hai fumato?"** — l'outcome è implicito nell'intensity-after.
+**Disclaimer** (onboarding + privacy): "Poof è un compagno wellness per gestire i momenti di craving. Non è un programma medico per smettere di fumare. Per smettere completamente, parla con il tuo medico."
+**Quit redirect** (`needsQuitRedirect()`): se l'utente vuole smettere davvero / tentativi falliti / withdrawal fisico / co-dipendenza alcol / fumo come unico coping → rimanda al medico, non promette cessazione.
 
-**Props:** `state` · `size` · `crown?` · `showSparkles?` · `glow?` · `static?` (disable anim/aura/sparkles).
+## Mascot — Poof (`poof-skia.tsx` renderer + `Poof.tsx` wrapper + `PoofMini.tsx`)
+Sigaretta antropomorfa (tracciata da `design siga/mascotte-cig.html`, body geom viewBox `0 0 180 440`). Corpo bianco cilindrico (gradient `#FFFFFF→#F9F5EF→#EDE5D8→#D4C8B4`) · banda oro `#D4AF5A` · filtro/cork `#CC8038` · **brace pulsante** ember `#CC1800→#FF4E0C→#FFBE50` in cima · occhi iride oro `#D4AF5A` + pupilla scura + highlight bianco. **ViewBox `-10 40 200 404`** (ratio 2.02 stretto al contenuto reale, height render = `size * 404/200`) — niente vuoto verticale, mai tagliare mani/sigaretta. **Gambe RIMOSSE** (richiesta utente): figura termina al filtro, shadow a y=436.
 
-## Colors & Typography
-Source: `noit-design/*.html`. Purple (NOT orange). | BG gradient `#9272C2→#6A4AAC(55%)→#5C3E9C` `<PurpleBg />` 160° | Accent `#7B5BA9`/`#5C3E9C` btn/tab | Text `#2B1A52` / `rgba(43,26,82,0.52)` cards/muted | Card `rgba(255,255,255,0.92)` | Glow `rgba(255,255,255,0.14)` top | Mood Good/Mixed/Hard `#E6FAF0/#1A6B44`·`#FFF5E6/#7A5010`·`#FFE6F0/#8A1840` chips | Delta up `#1A6B44/rgba(26,107,68,0.12)` · down `#8A1840/rgba(138,24,64,0.12)` · neutral `rgba(43,26,82,0.55)/0.08` | Danger `#E05C5C` crisis |
-`<PurpleBg />`: L1 gradient 160° start(0.15,0) end(0.85,1) · L2 top glow h=40%. **DM Sans** 500-700. Radii: cards 20-26px · btn 18-22px · tag 12-14px.
+### 🔥 Migrazione SVG → Skia (mascotte interamente su GPU canvas)
+**Perché:** su Android reale (Xiaomi) la mascotte in `react-native-svg` **crashava NATIVAMENTE** l'app — ~70 nodi SVG + ~13 shared value Reanimated animati a ogni frame, troppo pesante (crash secco, non catturabile da ErrorBoundary JS). Ogni `useAnimatedProps` su nodo SVG attraversa il bridge nativo per-attributo. → migrazione **obbligatoria**, non ottimizzazione.
+**Scope (regola d'oro):** **Poof = 100% Skia, ZERO nodi `react-native-svg` residui** dentro la mascotte (corpo, ember+wisps, braccia, **8 mini-cig**, guance, sopracciglia, occhi+highlight, bocca statica/puff/breathe, banda, filtro, sweat drop, aura). Anche un solo nodo SVG residuo può re-innescare il crash. **Altri SVG NON-mascotte restano SVG** (statici, leggeri, non crashano): `CigaretteIcon.tsx` griglia picker, stelle sfondo `index.tsx`, icona Google, `DarkBg`. ⚠️ `CigaretteIcon.tsx` (picker) ≠ `renderMiniCig` (in mano a Poof, in Skia) — geometrie diverse, non confonderle.
+**File:** `src/components/poof-skia.tsx` = renderer Skia reale (tutta la logica). `Poof.tsx` = **wrapper sottile** `return <PoofSkia {...props}/>` + ri-esporta `BreathePhase`/`PoofProps` — stable import surface, le ~13 schermate + `PoofMini` importano `{ Poof }` da qui e prendono Skia **senza modifiche**. `PoofMini` (= `Poof static`) eredita Skia automaticamente. SVG originale solo in git history (commit pre-migrazione) come riferimento geometria.
+**Metodo conversione (1:1, coordinate identiche):** `<Ellipse cx cy rx ry>`→`<Oval rect={rect(cx-rx,cy-ry,2rx,2ry)}>` · `<Rect>`→`<RoundedRect {...rrectOf(x,y,w,h,r)}>` (spread props, NON `rect={}` che vuole `InputRRect`) · `<Path d>`→`<Path path>` (stessa stringa) · `<Circle>`→`<Circle>` identico · `fill`→`color` · stroke→`style="stroke"`+`strokeWidth`+`strokeCap` · `<LinearGradient>` in `<Defs>`→**shader child inline** dello shape (niente più id globali/`useId()` — problema sparito). **ViewBox→root `<Group transform>`:** `[{translateX:-VB_MIN_X*scale},{translateY:(-VB_MIN_Y+floatY)*scale},{scale}]`, `scale=size/200` — ogni numero interno resta identico all'SVG, non ri-tarare. **`<Canvas>` su nativo NON richiede Provider** (solo nativo, no web target → niente CanvasKit WASM).
+**⚠️ Regola transform Skia (bug del blink Noit):** **scale attorno a un punto** (blink @y=193, cheek @90,224, breathe) = `[{translateY:cy},{scaleY:v},{translateY:-cy}]` **SENZA `origin`** (origin+translate = doppia traslazione = "occhi che cadono"). **rotate attorno a un punto** (armL @56,248, mini-cig @160,220, forearm) = `transform={[{rotateZ:rad}]}`+`origin={{x,y}}` **SENZA translate manuale**.
+**Animazioni:** STESSE shared value + timing dell'SVG (floatY/blink/tip/armL/cheek/s1-3/breathMouth/puffSv/puffSmokeLife), consumate via **`useDerivedValue`** (transform/path-string/rect/opacity) invece di `useAnimatedProps`. Path-string animati (`armPath`, `puffMouth`) = `useDerivedValue` che ritorna stringa → `<Path path={derived}>`. Opacity per-shape = `<Group opacity={derived}>` wrapper. `useAnimatedReaction` su `puffSv` (trigger smoke) invariato. Helper `wispOpacity`/`wispTransform` chiamano `useDerivedValue` in ordine fisso (come `wisp`+`useAnimatedProps` nell'originale — hook rules ok).
+**Aura `glow`:** in canvas-space (NON float-bobbed) `<Circle>`+`<RadialGradient>` oro `rgba(212,175,90,0.22)→transparent`, centro `(w/2, h*0.42)` r `w*0.62`. ⚠️ geometria approssimata vs radiale CSS originale → possibile ritaratura su device.
+**Stato:** codice completo, `tsc --noEmit` pulito su tutto il progetto. ⏳ **NON ancora validato su device** (build + verifica crash-sparito/fedeltà aura/clipping-fumo/mini-in-liste = Step 6, da fare). Lint: `poof-skia.tsx` ha gli STESSI residui che `Poof.tsx` SVG già tollerava (max-lines/exhaustive-deps/max-params/rules-of-hooks su helper wisp) — gate reale = `tsc`, non eslint.
+**9 variants** (`PoofVariant`): `idle` (smirk a riposo) · `listening` (braccio sx ondeggia) · `thinking` (linea tesa, sopracciglia inner-down) · `puffing` (ex `eating` — guance gonfie `rx13 ry12` cy232 + occhi socchiusi + bocca O scura + smoke) · `happy` (arcate morbide, beaming) · `excited` (arcate morbide alte) · `wink` · `curious` (pupille up, piccola O aperta) · `eyes_closed` (BreatheScreen hold). `renderEyes`/`renderMouth`/sopracciglia per stato; opacity sopracciglia 0.6-0.7 per leggibilità a 26-48px.
+**Animations** (Reanimated **`useDerivedValue` → prop Skia** — in `react-native-svg` era `useAnimatedProps`): brace pulse · `blink` scaleY→0.08 @~4.7s · `armL` ondeggio ±7° @1.1s (listening/thinking) · cheek puff su `puffing` 1↔1.18 @600ms · smoke wisp bloom. **useEffect split:** `[]` mount-only loops (blink, brace tip, smoke s1-3) + `[state]` state-dependent (cheek, armL) + `[breathePhase]`. **Static mode** (`static` prop): skip anim, ma aura ancora resa se `glow` — usata via `<PoofMini>`. Ogni prop Skia accetta `SharedValue|valore` (`SkiaProps`), quindi `useDerivedValue` si lega direttamente a transform/path/rect/opacity/color.
+**✦ Signature props/feature memorabili:**
+- **Mini-sigaretta SEMPRE in mano destra** (sostituisce la forchetta di Noit). `renderMiniCig(v)` disegna la mini-cig per tipo: regular/light/menthol(banda verde)/rollie(conica kraft)/vape(box+bocchino blu)/iqos(holder)/cigar(marrone+banda oro)/pipe(fornello+cannello). Footprint stretto attorno (153, 190-225), ruotata 38° dal chiamante (`<Group origin={vec(160,220)} transform rotateZ>`). Gradienti via helper `MiniBody`/`MiniFilt`/`MiniLitTip` (shader Skia inline).
+- **Braccio come unica curva animata** spalla→mano (`armPath` `useDerivedValue<string>` → `<Path path={armPath}>`) — NON si stacca più (niente gomito spezzato). Spalla fissa (124,248), mano segue il movimento.
+- **Gesto PUFF** (`puff?: SharedValue<number>` 0→1→0): `forearmTransform` trasla la mano `(-46,+26)` davanti alle labbra (~114,248) + rotate +30° (via translate/rotate/translate attorno a 160,222) per inclinare la sigaretta verso la bocca. `PUFF_DX/PUFF_DY` condivise tra forearm e armPath per sincronia.
+- **Bocca che si apre NATURALE** aspirando (no crossfade sorriso↔O): una sola bocca — sorriso a riposo resta labbro superiore, labbro inferiore scende (`puffMouthPath` derived + `<Group opacity>`, `drop = puff*13`) → il sorriso si apre. Area zero a riposo (invisibile), oval aperto durante l'aspirata.
+- **Fumo dalla bocca, breve drift**: `puffSmokeLife` shared value (bloom 500ms + fade 1.6s) triggerato via `useAnimatedReaction` sulla transizione downward del puff (espira). Nuvola 3 ellissi parte (~106,246), drift corto `(6, -22)`.
+- **Brace per intensità** (`ember?: number` 0→1): `emberOpacity`/`emberGlowOpacity`/`emberGlowTransform` scalano luminosità+glow (`scale 0.55→1.15`) + opacità; tip wisps sfumano con `ember` (craving debole = quasi niente fumo). Glow in `<Group origin={vec(90,74)} transform={emberGlowTransform}>` per transform-origin.
+- **Respiro reale** (`breathePhase?: 'inhale'|'hold'|'exhale'`): `breathMouthRect` (Oval derivato) + `breathMouthOpacity` override la bocca statica — inspira bocca aperta (3.8s) + occhi morbidi, hold occhi chiusi + bocca chiusa, espira bocca aperta (5.8s) + fumo soft.
+- **Intensity 5 (`puffing`) "in difficoltà"** (non più "soddisfatto"): goccia di sudore `#8FC8E8` tempia dx (~130,196-210) + highlight, sopracciglia angosciate (inner-up/outer-down) opacity 0.7, occhi piccoli inquieti pupille su, bocca smorfia tesa aperta (oval `#3A2410` a 90,252), guance arrossate `rgba(224,110,90,0.4)`.
+
+**Props:** `state` · `size` · `cigarette?` (CigaretteVariant — la mini-cig riflette il tipo scelto) · `breathePhase?` · `puff?` (SharedValue) · `ember?` (0→1) · `glow?` · `static?`.
+**`PoofMini`** = `<Poof static glow={false}>` (no Reanimated overhead, safe per liste). **`poofVariantForIntensity(1-5)`**: 1→`happy`(serene), 2→`idle`(calm), 3→`curious`(alert), 4→`thinking`(worried), 5→`puffing`(drawing hard). **`emberForIntensity(1-5)`**: 0.18/0.4/0.62/0.82/1.0 (fioca→incandescente). Applicati ovunque insieme (variant+ember): IntensityPicker, Reflect, End, TodayIntensityDisplay, SessionDetailModal, history, insights.
+
+## CigaretteIcon (`CigaretteIcon.tsx`)
+SVG inline (no PNG esterni — scalabile/pulito). **8 varianti** `CigaretteVariant` chiaramente distinte: **Regular** (stick spesso) · **Light** (slim sottile) · **Menthol** (banda verde + capsula `#9BE8C4`) · **Rolled** (conica + carta attorcigliata kraft) · **Vape** (mod box scuro + tank + bocchino blu + vapore) · **Heated/IQOS** (holder tozzo + stickino bianco) · **Cigar** (marrone affusolato + fascetta oro) · **Pipe** (fornello tondo + cannello curvo). Prop `lit` → brace + glow + `smoke()` wisp. `CIGARETTE_VARIANTS` export con label. **`resolveCigaretteVariant(input)`** mappa label/variante→`CigaretteVariant` (fallback `regular`) — il DB salva `cigarette_type` come **label** ("Rolled"), va risolto prima di renderizzare in mano.
+
+## Colors & Typography (`src/lib/theme.ts` — single source)
+Estratti VERBATIM da `design siga/mascotte-cig.html` + `paywall-cig.html`. **Direction: dark amber / speakeasy. Card interne BIANCHE.** | BG gradient 160° `#241A0C→#16100A→#0E0906` `<DarkBg />` | Accent gold `#D4AF5A`/`goldDark #A88828` btn/tab | Ember `#FF4E0C` (lit/danger) | Text onDark `#F5EED8` / muted `rgba(245,238,216,0.55)` | Card `rgba(255,255,255,0.95)` · textOnCard `#2C1E0C` | Intensity scale low `#7FB069` · mid `#E8B04A` · high `#E05C5C` | hero aura radial gold `rgba(212,175,90,0.22)→transparent` |
+`theme.ts` exports: `palette`, `goldGlow` (a09-a95 tints), `textMuted` (m30-m68), `gradients` (bg/cardDark/heroAura/cta/goldBand/body/ember/filter), `radii` (card 26 · cardSm 20 · cardTop 30 · button 22 · tag 12 · chip 14), `typography` (DM Sans 400-700), `theme` flat accessor. `<DarkBg />` legge i gradient da qui → dark amber 160° + aura oro top.
 
 ## Tabs (4): Home · History · Insights · Profile
-**PulseCard ovunque** (`useSyncPulse`): wrap a tutte le card di Home/History/Insights/Profile (no più solo Home).
-TabBar (`src/components/TabBar.tsx`): bg `rgba(255,255,255,0.92)` · active `#5C3E9C` · inactive `rgba(92,62,156,0.38)` · h=88 absolute. Session opens as `/session` modal (no Noit tab).
+**PulseCard ovunque** (`useSyncPulse`): wrap a tutte le card di Home/History/Insights/Profile.
+TabBar (`src/components/TabBar.tsx`): bg **bianco solido** `#FFFFFF` + bordo superiore `rgba(168,136,40,0.35)` + **divisori verticali** tra sezioni (`tabDivider`, solo `i>0`) · active `#A88828` · inactive `rgba(168,136,40,0.42)` · h=88 absolute. Session apre come `/session` modal (no Poof tab).
 
-**Home** — greeting + check-in card (idle/happy → `/session`) + `<TodayMoodDisplay />` in PulseCard (**mood BEFORE → AFTER** ultima sessione via `useRecentSessions()`: NoitMini before+after, freccia con delta pill +/- colorata, meta row con food+duration+timeAgo) + streak row (3 cards) + week bars + recent top 5 (`formatDuration(s.duration)`). All `useSyncPulse()`. `useFocusEffect` reload.
+**Home** — greeting + check-in card (mascotte `size 64` in contenitore `ciMascot` 70×150 per non tagliare la sigaretta alta ~2× width → `/session`) + `<TodayIntensityDisplay />` in PulseCard (**intensity BEFORE → AFTER** ultima sessione: PoofMini before+after con ember per livello, freccia + delta pill, meta cigarette+duration+timeAgo; empty-state mascotte `size 26` per non sbordare dal tile 56×56) + streak row + week bars + recent top 5. All `useSyncPulse()`. `useFocusEffect` reload. Copy "craving" (lower intensity=better → "Eased/Strong").
 
-**History** — range `2W/1W/1M` + 📅 `<CalendarPicker>` + "+" → `/session`. **Mode tabs** `All N / 💬 Feed N / 🌬️ Breathe N` + **trash icon button** (`marginLeft: 'auto'` nel ModeTabs row) → entra in **select mode**. Row: date badge + mode icon + food + recap preview + `formatDuration · time` + **mood column** (NoitMini before 26px → freccia → NoitMini after 32px). **Tap row → `<SessionDetailModal>` full-screen.** Tutte le row in `<PulseCard>`. Filter client-side da `useRecentSessions()`.
-**Select mode (multi-delete):** trash button toggle. Header bar in alto sulla lista mostra "N selected" + Cancel/Delete buttons. Ogni row mostra checkbox `#7B5BA9` a sinistra, tap on row → toggle selezione (non più apre detail). Delete confirm Alert → `Promise.all(deleteSession())` parallelo → reload. Border viola 2px su row selezionate. Bottom bar destra `#E05C5C` per delete confirm.
+**History** — range `2W/1W/1M` + 📅 `<CalendarPicker>` + "+" → `/session`. **Mode tabs** `All N / 💬 Chat N / 🌬️ Breathe N` (filtri `mode==='chat'`/`'breathe'`) + **trash icon button** (`marginLeft: 'auto'`) → **select mode**. Row: date badge + mode icon + cigarette_type + recap preview + `formatDuration · time` + **intensity column** (PoofMini before 26px + ember → freccia → PoofMini after 32px + ember). **Tap row → `<SessionDetailModal>`.** Tutte in `<PulseCard>`.
+**Select mode (multi-delete):** trash toggle → header bar "N selected" + Cancel/Delete, checkbox `#A88828` a sx, tap row → toggle. Delete confirm Alert → `Promise.all(deleteSession())` parallelo → reload. Border oro 2px su row selezionate.
 
-**SessionDetailModal** (`src/components/SessionDetailModal.tsx`) — full-screen `PurpleBg` + hero (back btn + mode chip + date + time). Card: title food + **mood row** (Before NoitMini 56px → freccia + delta → After NoitMini 56px) + stats row (Duration, Mood shift). **Recap-only** (Noit's recap box). **Niente sezione Conversation** — i messages non sono più persistiti.
+**SessionDetailModal** (`SessionDetailModal.tsx`) — full-screen `DarkBg` + hero (back + mode chip + date + time). Card: title cigarette_type + **intensity row** (Before PoofMini 56px + ember → freccia + delta → After PoofMini 56px + ember) + stats row (Duration, Intensity shift). **Recap-only** (Poof's recap box). Niente Conversation — messages non persistiti.
 
-**Insights** — range + calendar + Mode tabs. Cards:
-- **Mood chart adattivo** (dual line): bucket si adattano al range (1W=7 giorni, 2W=7 bucket di 2d, 1M=7 bucket di ~4d, calendar adattivo via `buildMoodSeries(rows, since, now)`). Linea **after solida** `#5C3E9C` + fill gradient, linea **before tratteggiata** `rgba(123,91,169,0.5)` strokeDasharray `4 5`. Guide lines a mood 1/3/5. Labels sotto.
-- **Average mood card** con **switch interno (Mood / Best time)** `<SwitchTabs>`:
-  - View `mood`: Before NoitMini → freccia + deltaPill → After NoitMini + footer "Average across N sessions"
-  - View `bestTime`: `<BestTimePanel>` mostra "You feel best after sessions started" + range orario (es. "4pm – 8pm") + deltaPill positivo, + mini bar chart 6 bucket (best bucket evidenziato `#5C3E9C`, negativi `rgba(138,24,64,0.45)`). Empty state se <3 sessioni.
-- **Heatmap weekday × hour bucket** (7 righe × 6 fasce `12a/4a/8a/12p/4p/8p`, color scale 0 → 0.28 → 0.58 → `#5C3E9C`, count in cella se >0)
-- **Cravings card** con **switch (Top / Mood)**:
-  - View `top`: bar list `food · barBg · N×` (count-based)
-  - View `mood`: `<MoodByCravingPanel>` mostra per food top 5: count, avg before→after, delta pill verde/rosso/neutro
+**Insights** — range + calendar + Mode tabs. `SessionStats` mantiene i nomi pubblici legacy (`avgMoodBefore`, `topFoods`, `moodByFood`) ma legge `intensity_*`; **delta = before − after** (positivo = sollievo = verde). Cards:
+- **Intensity chart adattivo** (dual line): bucket adattivi al range (1W=7gg, 2W=7 bucket 2d, 1M=7 bucket ~4d via `buildMoodSeries(rows, since, now)`). Linea **after solida** `#A88828` + fill gradient, **before tratteggiata** strokeDasharray `4 5`. Guide lines 1/3/5. Labels sotto.
+- **Average intensity card** con **switch (Avg / Best time)** `<SwitchTabs>`: view `mood` Before PoofMini → delta → After PoofMini (`poofForAvg` arrotonda avg→variant + ember) + footer "Average across N"; view `bestTime` `<BestTimePanel>` range orario + deltaPill + mini bar 6 bucket (best `#A88828`). Empty se <3.
+- **Heatmap weekday × hour bucket** (7×6 fasce `12a/4a/8a/12p/4p/8p`, color scale 0→0.28→0.58→`#A88828`, count se >0).
+- **Cravings card** con **switch (Top / Mood)**: view `top` bar list `cigarette · barBg · N×`; view `mood` `<MoodByCravingPanel>` per top 5: count, avg before→after, delta pill verde/rosso/neutro.
 
-**Profile** — first name + 🔔 bell (apre `NotificationCenter`, badge rosso unread) + Noit hero (`streak` 🔥 + total sessions) + 3 stat cards in PulseCard (avg mood, total time, member since) + menu in PulseCard. `useFocusEffect` → `loadStreak` + `loadRecentSessions`.
+**Profile** — first name + 🔔 bell (`NotificationCenter`, badge rosso unread) + Poof hero (`streak` 🔥 + total sessions) + 3 stat cards in PulseCard (avg intensity, total time, member since) + menu in PulseCard. `useFocusEffect` → `loadStreak` + `loadRecentSessions`.
 
-**Settings (4 voci, no dev):** **Notifications** `<Switch>` aggiorna `user.notifications_enabled` + `registerForPushNotifications()` + schedula reminder. Quando ON: inline TimePicker con **3 preset editabili** (☀️/🌤/🌙) — **tap card seleziona** (set `check_in_time` + ri-schedula), **2° tap sulla card già selezionata apre edit inline** (TextInput HH:MM autoFocus, onBlur/Submit → `normalizeTime` + persist in `user.reminder_presets` JSONB). Hint dinamico: "Tap to select · tap again to edit" / "Type a time like 08:30 — done auto-saves". **Subscription** → `PaywallModal`. **Privacy & data** → `PrivacyModal` full-screen `PurpleBg` (Export CSV + Delete account + link policy). **Help & Support** → `HelpModal` full-screen `PurpleBg` + Noit `happy` + 5 FAQ + `support@noit.app`.
+**Settings (4 voci):** **Notifications** `<Switch>` aggiorna `user.notifications_enabled` + `registerForPushNotifications().catch(()=>null)` (no early-return se manca push token su web/permesso negato — schedula comunque i reminder locali). Quando ON: inline TimePicker con **3 preset multi-selezione** (☀️/🌤/🌙) — `check_in_time` memorizza una **lista comma-separated** di orari attivi (es. `"09:00,21:00"`, nessuna migration nuova), `activeTimes = Set` via `useMemo`. Tap preset = toggle on/off (`togglePreset`), long-press = edit inline (TextInput HH:MM autoFocus → `normalizeTime` + persist `user.reminder_presets` JSONB). `applyActiveTimes(set)` persiste + ri-schedula via `scheduleDailySessionReminders`. Hint: "Tap to turn each reminder on/off · long-press to edit the time". Chip `overflow:'hidden'` + `minWidth:0`, TextInput `width:'100%'` (no overflow). **Subscription** → `PaywallModal`. **Privacy & data** → `PrivacyModal` full-screen `DarkBg` (Export CSV + Delete account). **Help & Support** → `HelpModal` full-screen `DarkBg` + Poof `happy` + FAQ (incl. "Poof non è un programma medico") + `support@poof.app`.
 
-**Sign out** — `Alert.alert` conferma → `cancelSessionReminder()` fire-and-forget → `signOut()` (auth-store ora clear locale IMMEDIATAMENTE prima di chiamare `supabase.auth.signOut()` per evitare race) → `router.replace('/')` come belt-and-suspenders. `_layout.tsx` listener gestisce comunque il redirect via `onAuthStateChange`.
-
-**Reminder time picker UI fix:** chip ha `overflow: 'hidden'` + `minWidth: 0`, TextInput `width: '100%'` + `includeFontPadding: false`. Niente più overflow visivo quando si edita. Long-press su qualsiasi chip apre edit (anche unselected).
+**Sign out** — `Alert.alert` conferma → `cancelSessionReminder()` fire-and-forget → `signOut()` (auth-store clear locale IMMEDIATO prima di `supabase.auth.signOut()` per evitare race) → `router.replace('/')` belt-and-suspenders. `_layout.tsx` listener gestisce comunque il redirect via `onAuthStateChange`.
 
 ## Session Flow (`src/app/session.tsx`)
 ```
-food → mood-before → choice (Feed | Breathe + Continue) →
-  ├─ Feed:    Kirby eat anim → Gemini chat → end-mood → end (AI recap from chat)
-  └─ Breathe: 5min inhale/hold/exhale → end-mood → reflect (text) → end (AI from reflection)
+cigarette → trigger → intensity-before → choice (Chat | Breathe + Continue) →
+  ├─ Chat:    Poof statico + status → Gemini chat (+ PUFF button) → end-intensity → end (AI recap from chat)
+  └─ Breathe: 5min inhale/hold/exhale → end-intensity → reflect (text) → end (AI from reflection)
 ```
-`Phase`: `food → mood → choice → active → end-mood → reflect? → end`
-**Zero-orphan DB pattern (refactored):** `startSession` NON inserisce più in DB. Sessione vive in-memory con `id: 'local-...'`. INSERT avviene SOLO al completamento del flusso end (`endSession`/`endBreatheSession`) via `insertCompletedSession(args)` con tutti i campi compresi `created_at` originale. Qualsiasi exit (back gesture, modal "Leave", app kill) → zero righe orfane in DB. `discardActiveSession()` è ora solo reset in-memory (no DB call). `deleteSession` esportato per uso in History.
-**Exit safety — `ExitConfirmModal`**: durante `active`, tap back → modal "Leave session?" con Noit `curious` 90px + "Keep going" (purple) / "Exit without saving" (dark red). Tap exit → reset in-memory + `router.replace('/(tabs)/home')`.
-**Food picker** (no preset grid): Noit `curious` + free `TextInput` + live preview (90×90 + capitalized label) + 5 popular presets. `resolveFood(input)`.
-**Mood picker (NoitMini swap)**: 5 white cards con `<NoitMini state={noitVariantForMood(o.m)} size={42}>` invece di emoji 😞🙁😐🙂😄. Selected = white bg + purple 2px border. Reused mood-before/after.
-**Choice screen**: 2 white cards (Talk/Breathe) — select-then-Continue. `starting` flag → "Starting…" + opacity 0.5.
-**ChatScreen (Feed) — `playEatingSequence()` replayable:** (1) `curious` → food fade-in spring + bob + rotate ±6°; (2) @900ms `excited` → @1400ms `eating`; (3) @1500ms 2 wind rings; (4) food shrink/rotate/arc/fade; (5) Kirby linger puffed; (6) @2900ms `happy` → @3700ms `listening`. Replay button. Status: "Thinking…"/"Mmm…"/"Yum!"/"Replying…"/"Listening". 10-min progress bar · Crisis banner static. Timeouts in `timeoutsRef` cleared on every call.
-**BreatheScreen:** 5-min countdown. Noit (210px, no sparkles): `happy` inhale/exhale, `eyes_closed` hold. Body puff scale 1.1↔0.95. Double aura. Breath cloud 70×40 fuori aura: inhale ty -110→-40, exhale ty -40→-130. Phases: inhale 4s / hold 4s / exhale 6s auto-advance. 3 dots, active 22px pill. "Finish" bottom.
-**ReflectScreen (Breathe only):** Noit `curious` 130px + "What just happened?" + **NoitMini recap row** ("You came in feeling [NoitMini 28px] · now [NoitMini 32px]") sostituisce gli emoji. Multiline TextInput. "Save reflection" + "Skip". Passa `reflection` a `endBreatheSession(mood_after, reflection)` → `interpretBreatheReflection()`.
-**EndScreen**: feed `endSession(moodAfter)`; breathe `endBreatheSession(moodAfter, reflection)`. **End chip con NoitMini** (24px) + label ("Calmer than before"/"Steady"/"You showed up") sostituisce emoji 😌🙂🤝.
-**Messages NON persistiti**: `endSession`/`endBreatheSession` salvano `messages: []` in DB. Solo `recap_text` resta. Risparmio storage + privacy migliore.
+`Phase`: `cigarette → trigger → intensity → choice → active → end-intensity → reflect? → end` (7 step).
+**Zero-orphan DB pattern:** `startSession` NON inserisce in DB. Sessione vive in-memory con `id: 'local-...'`. INSERT SOLO al completamento end (`endSession`/`endBreatheSession`) via `insertCompletedSession(args)` con tutti i campi compreso `created_at` originale. Qualsiasi exit → zero righe orfane. `discardActiveSession()` = solo reset in-memory. `deleteSession` esportato per History. `mode === 'chat'` ovunque.
+**Exit safety — `ExitConfirmModal`**: durante `active`, tap back → modal "Leave session?" con Poof `curious` + "Keep going" (gold) / "Exit without saving" (dark red). Tap exit → reset in-memory + `router.replace('/(tabs)/home')`.
+**CigarettePicker**: griglia 8 `CigaretteIcon`. Mascotte cima `Poof curious size 96` regge subito il tipo tappato (`cigarette={value}`).
+**TriggerPicker**: 9 chip ☕ Coffee · 🍽️ After a meal · 😤 Stress · 😶 Boredom · 👥 Social · 🍺 Alcohol · 🚗 Driving · 😴 Waking up · ✨ Other (`Trigger` type, `other` libero in UI).
+**IntensityPicker** (ex MoodPicker): 5 PoofMini `size 48` (Faint/Mild/Medium/Strong/Intense) con `ember` per livello. Header mascotte **reattiva alla selezione** (`poofVariantForIntensity(value)` + `emberForIntensity(value)` + `cigarette={cigType}`). Selected = white bg + gold 2px. Reused before/after.
+**ChoiceScreen**: 2 white cards (Talk to Poof / Breathe), select-then-Continue. Riceve `cigType` → mascotte regge il tipo. `starting` flag → "Starting…" + opacity 0.5.
+**ChatScreen**: Poof `size 112` statico (rimossa l'anim "eating" del cibo) + status + `cigarette={resolveCigaretteVariant(session?.cigarette_type)}` + `puff` shared value. **Bottone PUFF** bianco con ombra + icona del tipo scelto + label "Puff"/"mmm…" (`position:absolute right:20 top:38%`); `triggerPuff()` anima `puff` 0→1 (900ms) → hold (500ms) → 0 (800ms) con `runOnJS(setPuffing)` reset. 10-min progress bar · Crisis banner static. Timeouts in `timeoutsRef` cleared.
+**BreatheScreen:** 5-min countdown. Poof `size 108` (proporzionato dentro aura 320, no sparkles), respiro reale via `breathePhase={phase}`. Body puff scale. Phases inhale 4s / hold 4s / exhale 6s auto-advance. 3 dots, active 22px pill. "Finish" bottom.
+**ReflectScreen (Breathe only):** Poof `curious` + "What just happened?" + **PoofMini recap row** intensity before→after. Multiline TextInput. "Save reflection" + "Skip". Passa `reflection` a `endBreatheSession(intensity_after, reflection)` → `interpretBreatheReflection()`.
+**EndScreen**: chat `endSession(intensityAfter)`; breathe `endBreatheSession(intensityAfter, reflection)`. **End chip con PoofMini** + ember + label ("Eased"/"Steady"/"You rode it out").
+**Messages NON persistiti**: `endSession`/`endBreatheSession` salvano `messages: []`. Solo `recap_text` resta (privacy + storage).
 
 ## Onboarding (`src/app/onboarding.tsx`) — 7 steps
-Render-conditional `{step===N && <Step/>}` in `<SlideStep key={step}>` (translateX dir×60→0 + opacity, 460ms). Save solo step 7: upserts `subscription_status='plus'` + `role_completed=true`.
-(1) Meet Noit `idle` (2) How it works `happy` 3 feature cards (3) Name+Birth year `curious` hard block <18 (4) Craving time `wink` (5) Feeling topics `excited` 10 chips (6) Disclaimer `idle` 2 checkboxes (7) Paywall `happy`+crown → `<PaywallSheet>` (Annual €3.99/mo · Monthly €7.99/mo · 7-day trial). Single source `src/components/PaywallModal.tsx`.
+Render-conditional `{step===N && <Step/>}` in `<SlideStep key={step}>` (translateX dir×60→0 + opacity, 460ms). Save solo step 7: upserts `subscription_status='plus'` + `role_completed=true`. Scheme OAuth `poof`, disclaimer wellness 18+.
+(1) Meet Poof `idle` (2) How it works `happy` 3 feature cards (3) Name+Birth year `curious` hard block <18 (4) Craving time `wink` (5) Feeling topics `excited` 10 chips (6) Disclaimer wellness `idle` 2 checkboxes (7) Paywall `happy` → `<PaywallSheet>` (Annual €3.99/mo · Monthly €7.99/mo · 7-day trial). Single source `PaywallModal.tsx`. Proporzioni: `page.paddingTop 44`, Poof uniformi `marginTop 12` (welcome 120, step2 76, step3/5 96, step4/6 80/88); step2 "Let's begin" usa `styles.actions` standard.
 
 ## Key Features
-**Streak:** giorni consecutivi ≥1 session. Milestones 3/7/14/30/60/100. `fetchStreak(userId)` — `toLocalYmd()` (NON UTC) + Set O(1) + handles "started yesterday" + while-loop backward. Rising-edge milestone in `loadStreak`: `prevStreak` vs nuovo → milestone → `pickStreakMilestone` + `insertNotification`.
-**MoodCheckin (NoitMini swap):** 5 cards con `<NoitMini state={noitVariantForMood(o.mood)} size={36}>` invece di emoji. `AnimatedMoodNoit` wrappa NoitMini in `Animated.View` con scale: idle=shared pulse, selected=spring 1.25→1.07. emojiBtn allargato 48→56px per ospitare Noit. Upserts `daily_moods`. `flat` prop per PulseCard.
+**Streak:** giorni consecutivi ≥1 session. Milestones 3/7/14/30/60/100. `fetchStreak(userId)` — `toLocalYmd()` (NON UTC) + Set O(1) + handles "started yesterday" + while-loop backward. Rising-edge milestone in `loadStreak` → `pickStreakMilestone` + `insertNotification`.
+**MoodCheckin (PoofMini swap):** 5 cards con `<PoofMini state={poofVariantForIntensity(o.mood)} size={36}>`. `AnimatedMoodNoit` wrappa in `Animated.View` scale (idle pulse / selected spring). emojiBtn 56px. Upserts `daily_moods`. **Lasciato senza ember** (mood giornaliero ≠ craving heat). `flat` prop per PulseCard.
 **Sync pulse** (`use-pulse.ts`): module-level `makeMutable(1.0)`, single anim drive tutti i `PulseCard`.
-**Crisis** (`checkCrisis()`): client-side BEFORE ogni Gemini call. Keywords: suicide/kill myself/end it/self harm/cutting/not worth living/want to die/hurt myself/no reason to live.
+**Crisis** (`checkCrisis()`): client-side BEFORE ogni Gemini call. **Quit redirect** (`needsQuitRedirect()`): can't quit/withdrawal/relapsed → rimanda al medico.
 
 ## Pricing
-| Free €0 — 1 session/day, 7 days history | Plus Annual €3.99/mo yearly — unlimited, insights, custom Noit | Plus Monthly €7.99/mo — same |
+| Free €0 — 1 session/day, 7 days history | Plus Annual €3.99/mo yearly — unlimited, insights, custom Poof | Plus Monthly €7.99/mo — same |
 
-## Database (`supabase/schema.sql` + `migrations/fase3_*.sql`)
-- **`users`** — id, email, name, avatar_url, role, role_completed, subscription_status(`free|plus|pro`), premium_expires_at, notifications_enabled, check_in_time, **push_token**, **reminder_presets jsonb** (`{morning,afternoon,evening}` default `09:00/14:00/21:00`), birth_year, craving_time, topics(text[]), disclaimer_accepted, created_at
-- **`sessions`** — id, user_id, food, mode(`feed|breathe`), duration(sec), mood_before/after(1-5), recap_text, messages(jsonb — sempre `[]` per nuove session), context(jsonb), created_at
-- **`daily_moods`** — id, user_id, date, mood(1-5), unique(user_id, date)
+## Database (`supabase/migrations/fase4_poof_rebrand.sql` + `fase4b_*.sql`)
+- **`users`** — id, email, name, avatar_url, role, role_completed, subscription_status(`free|plus|pro`), premium_expires_at, notifications_enabled, check_in_time (**lista comma-separated** di orari), **push_token**, **reminder_presets jsonb** (`{morning,afternoon,evening}`), birth_year, craving_time, topics(text[]), disclaimer_accepted, created_at
+- **`sessions`** — id, user_id, **cigarette_type** (label), **trigger** (text, quotato in query — quasi-riservato Postgres), mode(`chat|breathe`), duration(sec), **intensity_before/after**(1-5), recap_text, messages(jsonb — sempre `[]`), context(jsonb), created_at
+- **`daily_moods`** — id, user_id, date, mood(1-5), unique(user_id, date) — **mantenuta** (mood giornaliero generico, indipendente dal craving)
 - **`notifications`** — id, user_id, type(`session_reminder|daily_check_in|streak_milestone`), title, message, read, **data(jsonb)**, created_at
 
-RLS: `auth.uid()=user_id` su tutte + **DELETE policies** (GDPR self-service). Trigger `on_auth_user_created` → auto-crea `users` row. Indexes: `sessions_user_created`, `sessions_user_mode_created`, `sessions_user_mood_after`. **Migration FASE 3 NON va aggiornata per le ultime modifiche** (stats derivate calcolate client-side, messages già jsonb).
-
-## Food Registry (`src/lib/food-registry.ts`)
-134 Kenney PNGs (CC0) in `src/assets/food-kit/`. `FOOD_REGISTRY` 134 entries · `ALIASES` ~80 synonyms · `POPULAR_PRESETS` (Pizza/Burger/Coca/Chocolate/Ice cream). **`resolveFood(input)`** 5-tier: exact alias → key/dashed → partial contains → substring → **Jaccard trigram fuzzy** (default `burger`). `getFoodImage(food)` wrapper.
+RLS: `auth.uid()=user_id` su tutte + **DELETE policies** (GDPR). Trigger `handle_new_user` → auto-crea `users`. Indexes su sessions. `fase4_poof_rebrand.sql` idempotente — **blocco LEGACY MIGRATION PRIMA degli indici** (fix `column intensity_after does not exist`): rinomina `food→cigarette_type`, `mood_*→intensity_*`, ADD `trigger`, converte `mode 'feed'→'chat'`. `fase4b_rename_sessions_columns.sql` = stesso RENAME minimale, NON distruttivo + `notify pgrst, 'reload schema'`. **Da eseguire MANUALMENTE in Supabase.** Dopo ALTER, REST può dare `42703` finché non ricarica schema → Restart project o `notify pgrst`. `.env` deve puntare al DB con schema Poof (`bugtbtskwkaomlmbahju`) — un `.env` su progetto Noit vecchio dà 400 `food/mood_*` mancanti.
+**Migration legacy ancora in repo** (NON cancellate, riferimento storico): `schema.sql` + `fase3_notifications_and_deletion.sql` = schema Noit originale (food/mood_*). Il rebrand vive solo in `fase4*`; i due legacy restano come trail della struttura pre-Poof — non rieseguirli su un DB Poof.
 
 ## Gemini (`src/lib/gemini.ts`)
-**Model: `gemini-2.5-flash-lite`** in tutti i call (1000 req/day free vs 20 di flash). Qualità identica per chat brevi, throughput ~400 tok/s. Pay-as-you-go: $0.10 input / $0.40 output per 1M tokens (6× più economico di flash).
+**Model: `gemini-2.5-flash-lite`** in tutti i call (1000 req/day free vs 20). Pay-as-you-go $0.10/$0.40 per 1M tok.
 
-**Persona v4 — friend naturale, conversazione vera, no terapia:**
-- WHO: chubby axolotl, emotional support friend, like a buddy texting at midnight
-- VOICE: real person not chatbot, contractions, casual phrasing, natural reactions, match energy
-- HOW: 2-3 complete sentences, **40-60 words**, end every sentence with `.!?` (NEVER trailing dots/ellipsis), end with one natural open question
-- DO NOT QUOTE USER'S WORDS BACK in quotation marks (sounds robotic) · don't analyze every line · just respond like a friend
-- IF WEIRD/CASUAL/OFF-TOPIC: roll with it like a friend would, no therapy framing
-- IF ADVICE REQUESTED: gently redirect to what's underneath
-- IF HARSH/ANGRY: stay calm, don't flinch, no lecture
-- EMOJI: drop in occasional emoji (`🌊 🍕 😅 ☁️ ✨ 💜 🙌` etc) when it fits the moment — max 1 per reply, not every reply
-- AVOID: clinical jargon (triggers/coping/emotional eating), "you should/have you tried", food moralizing, "...", "…"
+**`POOF_PERSONA` — companion craving sigaretta, no terapia:**
+- WHO: warm little companion, cartoon cigarette character, good friend texting back. NOT doctor/quit-program/therapist.
+- VOICE: real person, contractions, casual, match energy. 2-3 complete sentences, **40-60 words**, end ogni frase con `.!?` (NEVER trailing dots), end con una domanda aperta naturale.
+- DON'T quote user's words in quotation marks · don't analyze every line · roll with weird/off-topic like a friend.
+- **MAI** "smetti"/"quanto fumi"/conta sigarette/medical claims · se vuole smettere davvero → gentle redirect al medico (`needsQuitRedirect`).
+- IF ADVICE REQUESTED: redirect a cosa c'è sotto · IF HARSH: stay calm, no lecture.
+- EMOJI occasionale (`💨 ☕ 🌿 🌊 😅 ☁️ ✨ 💜`) max 1 per reply.
+- AVOID clinical jargon, "...", "…".
 
-**Architecture refactor — single-shot + synthetic typewriter:** lo streaming raw Gemini chunk-by-chunk causava bug ("Sometimes you" tagliato, "......" filler). Ora:
-1. `generateNoitReply(ctx, signal)` chiama `generateContent` (NON `generateContentStream`) — un solo shot completo
-2. **Auto-retry** con budget maggiore se `finishReason === 'MAX_TOKENS'` || ends trailing dots || no terminator. First call `maxOutputTokens: 300`, retry: 500
-3. **Cleanup deterministico** su testo completo: `truncateToWordLimit(120 abs)` + `trimDanglingClause` (strip `[.…]{2,}\s*$`, collapse internal, close with `.` if no terminator)
-4. `streamConversation` wrappa: chiama `generateNoitReply` → `playbackAsTypewriter(text, onChunk, signal)` che splitta in `/\S+\s*/g` tokens ed emette ogni 35ms — **effetto typing naturale ma testo sempre completo e validato**
-5. AbortSignal interrompe sia generazione che playback
-6. Fallback "Sorry, I got distracted for a second!" se eccezione (es. quota 429)
+**Architecture — single-shot + synthetic typewriter** (lo streaming raw causava "Sometimes you" tagliato / "......"):
+1. `generatePoofReply(ctx, signal)` chiama `generateContent` (NON stream) — un solo shot completo
+2. **Auto-retry** budget maggiore se `finishReason==='MAX_TOKENS'` || trailing dots || no terminator. First `maxOutputTokens: 300`, retry: 500
+3. **Cleanup deterministico**: `truncateToWordLimit(120 abs)` + `trimDanglingClause` (strip `[.…]{2,}\s*$`, collapse internal, close con `.`)
+4. `streamConversation` wrappa: `generatePoofReply` → `playbackAsTypewriter(text, onChunk, signal)` splitta `/\S+\s*/g` ed emette ogni 35ms — typing naturale ma testo sempre validato
+5. AbortSignal interrompe generazione + playback · Fallback "Sorry, I got distracted for a second!" su eccezione (es. 429)
 
-**Config:** `temperature: 0.95` + `topP: 0.95` per output naturale/vario. `ABSOLUTE_MAX_WORDS=120`.
-
-**`buildSessionPrompt`** snello: persona + context (food/mood + prior sessions) + conversation history + "Just continue the conversation naturally — like a friend texting back. 2-3 sentences, 40-60 words. End every sentence with proper punctuation (no trailing dots). Output only the reply text."
-
-**`generateRecap` v2 (logica corretta, lunghezza invariata 70w):** filtra messaggi vuoti, calcola `moodArc` (lifted/shifted/steady da delta), prompt journal entry FOR you FROM Noit. Rules: quote ONE concrete user word (no invent), name emotion under craving (not food), reference mood arc honestly, NO affermazioni generiche/advice/"next time", se conversation breve/silent → be honest don't fabricate. `maxOutputTokens 180` temperature 0.7. `truncateToWordLimit(80)`.
-
-**Functions:** `streamConversation(ctx, onChunk, onDone, signal)` (single-shot + typewriter playback) · `generateNoitReply(ctx, signal)` (internal, full reply with retry) · `playbackAsTypewriter(text, onChunk, signal)` (35ms per token via `sleep(ms, signal)`) · `streamBreathingGuide(phase, ...)` · `generateRecap(ctx)` (rifatto v2) · `interpretBreatheReflection(ctx)` · `generateInsight(patterns)` · `generateMilestoneMessage(days)` · `checkCrisis(text)` · `truncateToWordLimit(text, max?)` · `trimDanglingClause(text)`.
-
-**Session-store integration:** `sendMessage` riceve `onDone(finalCleanText?)` — se il testo finale differisce dall'accumulato (cleanup ha modificato), sostituisce la bubble messaggio finale via `set((s) => ({ messages: s.messages.map(...) }))` come safety net. In pratica raramente triggera ormai perché il typewriter playback riproduce SOLO il testo già validato.
+**Config:** `temperature: 0.95` + `topP: 0.95`. `ABSOLUTE_MAX_WORDS=120`. `SessionContext` con cigarette/trigger/intensity + prior sessions.
+**`generateRecap`** "craving arc" (eased/climbed/steady da delta): journal entry FOR you FROM Poof. Quote ONE concrete user word (no invent), name emotion under craving (not the cigarette), reference arc honestly, NO advice/"next time", se breve/silent → be honest. `maxOutputTokens 180` temp 0.7 → `truncateToWordLimit(80)`.
+**Functions:** `streamConversation(ctx, onChunk, onDone, signal)` · `generatePoofReply(ctx, signal)` (retry) · `playbackAsTypewriter(text, onChunk, signal)` (35ms/token via `sleep(ms, signal)`) · `streamBreathingGuide(phase,...)` · `generateRecap(ctx)` · `interpretBreatheReflection(ctx)` · `generateInsight(patterns)` · `generateMilestoneMessage(days)` · `checkCrisis(text)` · `needsQuitRedirect(text)` · `truncateToWordLimit` · `trimDanglingClause`.
+**Session-store integration:** `sendMessage` riceve `onDone(finalCleanText?)` — se il testo finale differisce dall'accumulato, sostituisce la bubble finale come safety net (raramente triggera, il typewriter riproduce solo testo già validato).
 
 ## Notifications system
-Tipi: `session_reminder` · `daily_check_in` · `streak_milestone`.
-**Message UUID** (`session-store.newMsgId()` — counter + Date.now() + Math.random base36). `Message.id` obbligatorio.
-**NotificationCenter** (~165 righe) — Modal full-screen `PurpleBg`. Header back + "Mark all read". White cards (unread bordo purple). Item: emoji + title + body 2-line + timeAgo + dot. **Long-press → delete**. Empty Noit `happy`. Footer hint.
-**Push** (`src/lib/push-notifications.ts`): `registerForPushNotifications()` · `savePushToken(userId, token)` · `scheduleDailySessionReminder(timeStr)` (Expo DAILY) · `cancelSessionReminder()` · `sendLocalNotification()`.
-**Templates** (`src/lib/notification-templates.ts`): zero Gemini cost. `DAILY_BY_WEEKDAY` 14 (Lun/Mer/Ven motivation, Mar/Gio breath, Dom/Mer/Sab check-in) · `STREAK_MILESTONES` 6 · `RETURN_TEMPLATES` 3 inactive ≥3d. Token replacer `{name}`/`{streak}`/`{days}`/`{topFood}`.
-**Daily runner** (`maybeCreateDailyNotification`): idempotente via `Storage.getString('noit.last_daily_notif')`. Inactivity ≥3 → return notif. Else daily by weekday.
+Tipi: `session_reminder` · `daily_check_in` · `streak_milestone`. **Message UUID** (`session-store.newMsgId()`). `Message.id` obbligatorio, `Message.role: 'user'|'poof'`.
+**NotificationCenter** (`features/notifications/NotificationCenter.tsx`) — Modal full-screen `DarkBg`, root wrappato in `GestureHandlerRootView`. Header back + "Mark all read" (**sempre visibile**, disabilitato grigio se niente da leggere, optimistic update). White cards (unread bordo oro). Item icone 💨✨🔥 + title + body 2-line + timeAgo + dot. **Swipe-left to delete** (`NotificationRow` + `Swipeable`, azione dx rossa `#E05C5C` cestino, `onSwipeableOpen={onDelete}`). Empty Poof `happy`. Hint "Swipe left on a notification to delete".
+**Push** (`src/lib/push-notifications.ts`): `registerForPushNotifications()` · `savePushToken(userId, token)` · **`scheduleDailySessionReminders(times: string[])`** (wipe + schedule N DAILY trigger) · `scheduleDailySessionReminder(timeStr)` (singola, utility) · `cancelSessionReminder()` · `sendLocalNotification()`. Titolo "💨 Poof is here".
+**Templates** (`src/lib/notification-templates.ts`): zero Gemini cost, riscritti per contesto sigarette (no terapia). `DAILY_BY_WEEKDAY` 14 · `STREAK_MILESTONES` 6 · `RETURN_TEMPLATES` 3 (inactive ≥3d). Token replacer `{name}`/`{streak}`/`{days}`/`{topFood}`.
+**Daily runner** (`maybeCreateDailyNotification`): idempotente via `Storage.getString('poof.last_daily_notif')`. Inactivity ≥3 → return notif. Else daily by weekday.
 **Bootstrap `_layout.tsx`** post profile load: realtime subscribe + preload + savePushToken + maybeCreateDailyNotification. Cleanup `realtimeUnsub` on sign-out.
 
 ## Data export & Account deletion (GDPR)
-**CSV espanso** (`src/lib/data-export.ts`) — `exportUserDataAsCsv(userId)`: parallel fetch + `fetchSessionStats` 3 range (all-time/30d/7d). Sezioni:
+**CSV espanso** (`src/lib/data-export.ts`) — `exportUserDataAsCsv(userId)`: parallel fetch + `fetchSessionStats` 3 range (all-time/30d/7d). Titolo "Poof data export". Sezioni:
 - `=== ACCOUNT ===` (incl. `reminder_presets`, `topics`, `disclaimer_accepted`)
-- `=== HISTORY — SESSIONS ===` · `=== HISTORY — DAILY MOODS ===`
+- `=== HISTORY — SESSIONS ===` (`cigarette_type`/`trigger`/`intensity_*`) · `=== HISTORY — DAILY MOODS ===`
 - `=== INSIGHTS — SUMMARY ===` (totals, avg before/after/delta, best_time_of_day per range)
-- `=== INSIGHTS — TOP CRAVINGS (mood by craving) ===` (food, count, avg_before, avg_after, avg_delta)
-- `=== INSIGHTS — MOOD SERIES OVER TIME ===` (bucket label, before, after)
-- `=== INSIGHTS — BEST TIME OF DAY ===` (time_of_day, range_label, avg_mood_delta)
-- `=== INSIGHTS — WHEN YOU CRAVE (heatmap) ===` (weekday × 6 hour buckets)
+- `=== INSIGHTS — TOP CRAVINGS ===` (cigarette, count, avg_before, avg_after, avg_delta)
+- `=== INSIGHTS — INTENSITY SERIES OVER TIME ===` (bucket label, before, after)
+- `=== INSIGHTS — BEST TIME OF DAY ===` · `=== INSIGHTS — WHEN YOU CRAVE (heatmap) ===` (weekday × 6 hour buckets)
 
-Via `expo-file-system/legacy` UTF8 + `Sharing.shareAsync` OS share sheet.
-**Account deletion** (`src/lib/account-deletion.ts`) — `Promise.allSettled` su sessions+daily_moods+notifications → `DELETE FROM users`. NON cancella `auth.users` (richiede Edge Function `delete_own_auth_user()` con service_role — placeholder commentato in migration).
+Via `expo-file-system/legacy` UTF8 + `Sharing.shareAsync`.
+**Account deletion** (`src/lib/account-deletion.ts`) — `Promise.allSettled` su sessions+daily_moods+notifications → `DELETE FROM users`. NON cancella `auth.users` (richiede Edge Function `delete_own_auth_user()` con service_role — placeholder).
 
 ## SessionStats — extended (`src/lib/supabase-sessions.ts`)
-`fetchSessionStats(userId, since, mode?)` calcola tutto client-side. Campi:
-- `total`, `feedCount`, `breatheCount`, `avgMoodBefore/After/Delta`, `totalDurationSec`
-- `byWeekdayHour: number[7][6]` heatmap (weekday Mon-first × 6 hour buckets `HOUR_BUCKETS` 12a/4a/8a/12p/4p/8p)
-- `moodSeries: MoodPoint[]` (7 bucket adattivi al range via `buildMoodSeries(rows, since, now)` — labels weekday se ≤8gg altrimenti month/day)
-- `topFoods: TopFood[]` top 5
-- `deltaByHourBucket: (number|null)[6]` avg delta per bucket
-- `bestTimeBucket: {label, avgDelta}|null` bucket con highest delta (require ≥1 session)
-- `moodByFood: {food, count, avgBefore, avgAfter, delta}[]` per top 5 foods
-
-`WEEKDAY_LABELS = ['Mo','Tu','We','Th','Fr','Sa','Su']`. `HOUR_BUCKETS` esportato.
+`fetchSessionStats(userId, since, mode?)` client-side, legge `intensity_*` ma **nomi pubblici legacy invariati**. **delta = before − after** (positivo = sollievo). Campi: `total`, `feedCount`, `breatheCount`, `avgMoodBefore/After/Delta`, `totalDurationSec` · `byWeekdayHour: number[7][6]` heatmap · `moodSeries: MoodPoint[]` (7 bucket adattivi via `buildMoodSeries`) · `topFoods: TopFood[]` top 5 (via `fetchTopCravings`) · `deltaByHourBucket: (number|null)[6]` · `bestTimeBucket: {label, avgDelta}|null` · `moodByFood: {food,count,avgBefore,avgAfter,delta}[]`. `fetchPriorSessionSummaries` seleziona `"trigger"` quotato. `WEEKDAY_LABELS = ['Mo','Tu','We','Th','Fr','Sa','Su']`. `HOUR_BUCKETS` 12a/4a/8a/12p/4p/8p esportato.
 
 ## File Structure
 ```
-src/app/_layout.tsx (auth listener + bootstrapUserSession) · index.tsx (Google OAuth) · onboarding.tsx (7 steps) · session.tsx (food→mood→choice→active→end-mood→reflect?→end + ExitConfirmModal, messages NOT persisted)
-src/app/(tabs)/ home.tsx (PulseCard+TodayMoodDisplay before/after) · history.tsx (range+calendar+ModeTabs+SessionDetailModal+PulseCard ovunque) · insights.tsx (mood chart adattivo+heatmap weekday×hour+switch Avg/BestTime+switch Top/MoodByCraving+PulseCard) · profile.tsx (PulseCard hero/stats/menu · Notifications tap-to-select tap-again-to-edit · Privacy/Help · CSV expanded · delete · sign out)
-src/components/ Noit.tsx (9 variants + bib lacci silhouette + forchetta vera + eye sparkles + static prop) · NoitMini.tsx (wrapper su Noit static + noitVariantForMood helper) · SessionDetailModal.tsx (recap-only) · PurpleBg · TabBar · MoodCheckin · TodayMoodDisplay (before→after NoitMini) · CalendarPicker · PaywallModal
-src/features/notifications/ NotificationCenter.tsx · notification-store.ts
-src/lib/ auth-store (signOut clear locale immediato) · session-store (messages:[] no persist) · supabase · supabase-sessions (SessionStats extended) · supabase-notifications · push-notifications · notification-templates · daily-notification-runner · data-export (5 nuove sezioni INSIGHTS) · account-deletion · gemini (persona v3 friend+advice/violent handlers, sentence-aware streaming, recap v2 moodArc) · food-registry · format · use-pulse · storage · i18n
+src/app/_layout.tsx (auth listener + bootstrap) · index.tsx (Google OAuth, scheme poof) · onboarding.tsx (7 steps, disclaimer wellness) · session.tsx (cigarette→trigger→intensity→choice→active→end-intensity→reflect?→end + ExitConfirmModal + PUFF button)
+src/app/(tabs)/ _layout.tsx (expo-router `<Tabs>` con tab bar nativa nascosta — la UI usa la `TabBar` custom) · home.tsx (PulseCard+TodayIntensityDisplay) · history.tsx (range+calendar+ModeTabs Chat+SessionDetailModal+multi-delete) · insights.tsx (intensity chart+heatmap+switch panels, delta=before−after) · profile.tsx (hero/stats/menu · reminder multi-select · Privacy/Help · CSV · delete · sign out)
+src/components/ poof-skia.tsx (renderer Skia: 9 variants, 8 mini-cig, puff gesture, ember, breathePhase, aura, static — ZERO svg) · Poof.tsx (wrapper sottile → <PoofSkia>, ri-esporta BreathePhase/PoofProps) · PoofMini.tsx (= Poof static, + poofVariantForIntensity + emberForIntensity) · CigaretteIcon.tsx (8 SVG inline + resolveCigaretteVariant — picker, NON in Skia) · DarkBg.tsx · TabBar (bianco) · MoodCheckin · TodayIntensityDisplay (before→after) · SessionDetailModal · CalendarPicker · PaywallModal (dark glass)
+src/features/notifications/ NotificationCenter.tsx (swipe-to-delete) · notification-store.ts
+src/lib/ theme.ts (single source colori) · auth-store (signOut clear locale immediato) · session-store (poofState, messages:[] no persist) · supabase · supabase-sessions (SessionStats + fetchTopCravings) · push-notifications (scheduleDailySessionReminders) · notification-templates · daily-notification-runner · data-export · account-deletion · gemini (POOF_PERSONA + needsQuitRedirect, single-shot+typewriter, recap craving arc) · format · use-pulse · storage · i18n
 src/translations/ en.json + it.json
-src/types/index.ts NoitState 9 + Message.id + Notification.data? + User.reminder_presets + User.push_token
-supabase/migrations/ schema.sql + fase3_notifications_and_deletion.sql (push_token, reminder_presets, data jsonb, DELETE policies, 3 indexes)
+src/types/index.ts Intensity + Mood + PoofVariant 9 + Trigger + Message.role 'poof' + Session cigarette_type/trigger/intensity_*
+supabase/migrations/ fase4_poof_rebrand.sql (schema completo + legacy migration) + fase4b_rename_sessions_columns.sql (RENAME minimale)
 ```
 
 ## Key Patterns
-**Zustand atomic selectors** · **Reanimated SVG** `useAnimatedProps` NOT `useAnimatedStyle` · **Noit useEffect split + static prop** · **Eating geometry** body cresce → fins+feet riposizionati · **NoitMini = Noit static** wrapper safe per liste (no Reanimated overhead) · **noitVariantForMood** (5 stati visivamente DISTINTI): 1→`eating` (X eyes, knocked out), 2→`eyes_closed` (heavy), 3→`curious` (pupils up-left), 4→`wink` (playful), 5→`happy` (beaming) · **PulseCard ovunque** (Home+History+Insights+Profile) via `useSyncPulse` shared makeMutable · **Calendar** measureInWindow Modal escape · **Crisis** client-side BEFORE sendMessage · **Choice** select-then-Continue · **Replay** timeoutsRef cleared every call · **Food matching** never throw (Jaccard fuzzy) · **Breathe ≠ Feed recap** (chat vs reflection) · **formatDuration** sempre · **ModeTabs filter** `mode?` param · **Zero-orphan DB** session vive in-memory finché non completa flusso end → SOLO ALLORA `insertCompletedSession()` · **Messages NOT persisted** (privacy + storage) · **Single-shot Gemini + typewriter playback** (full reply validated, 35ms per token playback, AbortSignal-aware) · **Auto-retry on truncation** (MAX_TOKENS/trailing dots/no terminator) · **Recap v2 moodArc** quote ONE word, no parrot, no advice · **Editable reminders** tap-select tap-again-to-edit + persist `user.reminder_presets` JSONB · **Multi-delete History** trash button in ModeTabs → select mode → `Promise.all(deleteSession)` · **Insights stats client-side** (best time, mood by food, heatmap, mood series adattivo — zero nuove SQL) · **CSV multi-section** include analytics 3 range · **SignOut**: auth-store clear locale FIRST poi `supabase.auth.signOut()` (no race) + `router.replace('/')` belt-and-suspenders · **Privacy/Help modal** full-screen `PurpleBg` + Noit hero + card bianca `borderTopLeftRadius:30` · **ViewBox extended** `-20 -22 240 252` height×1.15 per mai tagliare hands/feet/fork/plumes.
+**Zustand atomic selectors** · **Mascotte Poof = Skia** (`poof-skia.tsx`), ZERO svg, **`useDerivedValue` → prop Skia** (NON `useAnimatedProps`/`useAnimatedStyle`) · **Poof.tsx = wrapper** di `<PoofSkia>` (swap trasparente per 13 schermate + PoofMini) · **transform Skia:** scale-attorno-a-punto = translate/scale/translate **senza `origin`**; rotate-attorno-a-punto = `rotateZ`+`origin` **senza translate** (bug blink Noit) · **viewBox→root Group** `translate(-VB_MIN·scale)+scale`, coordinate interne identiche all'SVG · **gradienti Skia = shader child inline** (no più id globali/`useId()`) · **`<RoundedRect {...rrectOf()}>` spread props** (NON `rect={}` = vuole InputRRect) · **path-string animato** via `useDerivedValue<string>` → `<Path path>` · **opacity per-shape** via `<Group opacity={derived}>` · **Poof useEffect split + static prop** · **Braccio = unica curva animata** (no gomito spezzato) · **PUFF gesto** mano→bocca + labbro inferiore scende + fumo corto · **PoofMini = Poof static** safe per liste · **poofVariantForIntensity + emberForIntensity** sempre insieme (variant+brace), MoodCheckin escluso (mood ≠ craving) · **`resolveCigaretteVariant`** (DB salva label, non variante) · **theme.ts single source** colori da HTML mockup · **PulseCard ovunque** via `useSyncPulse` · **Crisis + needsQuitRedirect** client-side BEFORE Gemini · **Choice** select-then-Continue · **Zero-orphan DB** session in-memory finché non completa end → SOLO ALLORA `insertCompletedSession()` · **Messages NOT persisted** · **Single-shot Gemini + typewriter playback** (full reply validated, 35ms/token, AbortSignal-aware) · **Auto-retry on truncation** · **Recap craving arc** quote ONE word, no advice · **Reminder multi-select** comma-separated `check_in_time` + `scheduleDailySessionReminders` · **Multi-delete History** trash → select mode → `Promise.all(deleteSession)` · **Insights delta = before−after** (sollievo=verde), nomi legacy invariati · **SignOut** clear locale FIRST + `router.replace('/')` · **Privacy/Help/Notification modal** full-screen `DarkBg` · **ViewBox `-10 40 200 404`** ratio 2.02 stretto al contenuto · **CigaretteIcon/sfondi/Google = restano SVG** (statici, leggeri, non crashano) · **Migration manuale** + `notify pgrst 'reload schema'`.
 
 ## Environment
 ```
-EXPO_PUBLIC_SUPABASE_URL= · EXPO_PUBLIC_SUPABASE_ANON_KEY= · EXPO_PUBLIC_GEMINI_API_KEY= · EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID= · EXPO_PUBLIC_REVENUECAT_IOS_KEY= (TODO) · EXPO_PUBLIC_REVENUECAT_ANDROID_KEY= (TODO)
+EXPO_PUBLIC_SUPABASE_URL= (DB schema Poof) · EXPO_PUBLIC_SUPABASE_ANON_KEY= · EXPO_PUBLIC_GEMINI_API_KEY= · EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID= · EXPO_PUBLIC_REVENUECAT_IOS_KEY= (TODO) · EXPO_PUBLIC_REVENUECAT_ANDROID_KEY= (TODO)
 ```
+Riavviare `expo start` dopo modifica `.env` (le `EXPO_PUBLIC_*` si leggono all'avvio del bundler). `--clear` può fallire su OneDrive (lock file rmSync) → `expo start` semplice. "X is not defined" ricorrenti = bundle Metro stale a metà compilazione, NON bug (typecheck pulito) → F5 / `r`.
 
-## ✅ Done (latest session)
-**Mascot redesign:**
-- **Axolotl head plumes** (3) sostituiscono "orecchie laterali" — anatomia axolotl reale, two-tone outer+inner highlight, posizionate IN ALTO sulla testa con rotate ±22°. Antenna+stella RIMOSSA.
-- **3 mini-stelle gialle** sulle punte dei piumini (left/center bigger/right), animate via `antennaProps` per soft sway, coordinate diverse per `eating`.
-- **Bib visibile in TUTTI gli stati** (incluso `eating` con geometria scalata). Posizione più bassa e correttamente posizionata, 2 horizontal straps al posto dei verticali.
-- **Forchetta verticale (no rotate)** posizionata SULLA mano destra, grip centrato a y 118 = centro fin. Colori più visibili (`#E8E4F4` body + `#5C3E9C` outline).
-- **ViewBox extended** `-20 -22 240 252` (size×1.15) per mai tagliare mani/piedi/forchetta/piumini.
+## ✅ Done
+**Rebrand Noit → Poof completo** (`tsc --noEmit` pulito, bundle builda, app gira):
+- **Foundation**: `theme.ts` colori da HTML, types `Intensity`/`PoofVariant`/`Trigger`, migration `fase4` + `fase4b`, `.env` su DB Poof corretto.
+- **Atoms**: `DarkBg` (ex PurpleBg), `CigaretteIcon` 8 varianti distinte + `resolveCigaretteVariant` + gradient id univoci `useId()`.
+- **Mascotte Poof**: sigaretta antropomorfa, mini-cig per tipo in mano, braccio unica curva, **gesto PUFF** (mano→bocca + labbro scende + fumo corto), **ember per intensità**, **respiro reale** breathePhase, intensity-5 "in difficoltà" (sudore/sopracciglia angosciate), viewBox stretto `-10 40 200 404`. `PoofMini` + `poofVariantForIntensity` + `emberForIntensity`.
+- **Session flow** riscritto 7 step: CigarettePicker / TriggerPicker / IntensityPicker reattivo / Choice / Chat (+PUFF button) / Breathe (breathePhase) / Reflect / End. Zero-orphan mantenuto.
+- **Tab screens**: home (TodayIntensityDisplay, mascotte non tagliata), history (ModeTab Chat, multi-delete), insights (delta=before−after, nomi legacy), profile (reminder multi-select, FAQ wellness).
+- **Shared ricolorati** purple→gold: MoodCheckin, SessionDetailModal, PaywallModal (dark glass), NotificationCenter (swipe-to-delete + Mark-all sempre visibile), TabBar (bianco + divisori), CalendarPicker, TodayIntensityDisplay.
+- **Backend**: gemini `POOF_PERSONA` + `needsQuitRedirect`, session-store `poofState`, supabase-sessions `fetchTopCravings`, notification-templates riscritti, push titolo Poof, data-export colonne nuove.
+- **Cleanup**: cancellati `Noit.tsx`/`NoitMini.tsx`/`PurpleBg.tsx`/`TodayMoodDisplay.tsx`/`food-registry.ts` + **dead code Noit residuo rimosso** (`audio-manager.ts` background music/TTS via expo-av · `FoodIcon.tsx` icone cibo PNG — entrambi non importati da nessuno). Onboarding/index scheme `poof` + disclaimer wellness 18+.
 
-**Session & DB:**
-- **Zero-orphan DB pattern**: rimosso `createSession`+`finalizeSession`. `insertCompletedSession()` chiamato SOLO a fine flusso. Qualsiasi exit → in-memory reset, mai righe DB orfane. `deleteSession` esportato.
-- **MoodPicker NoitMini swap**: 5 cards con NoitMini (42px) invece di emoji. Mapping: 1→`eating`, 2→`eyes_closed`, 3→`curious`, 4→`wink`, 5→`happy`.
-- **ReflectScreen NoitMini swap**: "You came in feeling [NoitMini] · now [NoitMini]" inline al posto degli emoji.
-- **EndScreen chip NoitMini swap**: chip con NoitMini 24px + label, no più emoji.
-- **MoodCheckin NoitMini swap**: AnimatedMoodNoit (era AnimatedEmoji), btn 56px.
-- **TodayMoodDisplay empty state**: NoitMini `curious` 44px al posto di ✨.
-
-**History UX:**
-- **Multi-delete via select mode**: trash icon nei ModeTabs (`marginLeft: 'auto'`) → entra in select mode. Checkbox `#7B5BA9` su ogni row, header bar "N selected" + Cancel/Delete. `Promise.all(deleteSession)` parallelo.
-- Rimosso long-press (UX più chiara).
-
-**Profile UX:**
-- **Reminder time picker fix**: `overflow: 'hidden'` + `width: '100%'` per TextInput → niente più overflow quando si edita. Long-press apre edit su qualsiasi chip.
-
-**Chat UX (Gemini overhaul):**
-- **Model switch**: `gemini-2.5-flash` → `gemini-2.5-flash-lite` (1000 req/day free vs 20, $0.10/$0.40 per 1M tok vs $0.30/$2.50).
-- **Single-shot + synthetic typewriter**: eliminato streaming raw che causava "Sometimes you" / "......". Ora: `generateNoitReply` con auto-retry → `playbackAsTypewriter` 35ms/token.
-- **Persona v4** naturale, no terapia: "Don't quote user's words in quotation marks. Don't analyze every single thing. Just respond like a friend would." Word count 40-60, no trailing dots ANYWHERE.
-- **Emoji**: Noit ora occasionally usa emoji (`🌊 🍕 😅 ☁️ ✨ 💜 🙌`) max 1× quando fits.
-- **trimDanglingClause**: strip trailing `[.…]{2,}`, collapse internal `....`→`.`, close with `.` if no terminator.
-- **Auto-retry**: detecta `MAX_TOKENS` / trailing dots / no terminator → retry con maxOutputTokens 500.
-- **Session-store integration**: `onDone(finalCleanText?)` safety net per rimpiazzare bubble se cleanup ha modificato.
-
-**Done precedenti:** Auth · Onboarding 7 steps · Supabase schema+RLS+trigger · 4 tabs · Streak (toLocalYmd) · PurpleBg/TabBar · useSyncPulse · Week bars · CalendarPicker · PaywallModal · Gemini crisis · ExitConfirmModal · Notifications toggle+TimePicker · Message UUID · Feed eating anim v2 · BreatheScreen v2 + ReflectScreen · History/Insights real data · NotificationCenter · Push notif · Template-based notif · Daily runner · Streak milestone trigger · Bootstrap · Account deletion (RLS DELETE) · Privacy/Help modal · Legacy cleanup · i18n stub · Bib v1 + Forchetta v1 + NoitMini wrapper · TodayMoodDisplay before→after · SessionDetailModal · Insights switch panels · SessionStats extended · PulseCard ovunque · Reminder editable · Sign out fix · Recap v2 moodArc · Messages NOT persisted · CSV export espanso.
+**Migrazione mascotte SVG → Skia** (`tsc --noEmit` pulito su tutto il progetto — ⏳ codice completo, NON ancora validato su device):
+- **Motivo**: la mascotte `react-native-svg` (~70 nodi + ~13 shared value animati/frame) **crashava NATIVAMENTE** l'app su Android reale (Xiaomi). Migrazione obbligatoria, non ottimizzazione.
+- **`poof-skia.tsx`** creato: tutte le 9 variants + 8 mini-cig + sopracciglia per-stato + sweat drop intensity-5 + animazioni (blink, floatY bob, ember pulse per-intensità, armL wave, cheek puff, smoke wisps s1-3, mouth smoke) + **gesto PUFF** (armPath/forearm/puffMouth derivati, puffSmokeLife via `useAnimatedReaction`) + **breathePhase** (breathe mouth, eyes hold, exhale smoke) + **aura `glow`** (RadialGradient Skia). Geometria copiata 1:1 dall'SVG (coordinate identiche). ZERO nodi `react-native-svg` nella mascotte.
+- **`Poof.tsx` → wrapper** `<PoofSkia {...props}/>` + ri-esporta `BreathePhase`/`PoofProps`: tutte le ~13 schermate + `PoofMini` passate a Skia **senza toccarle**. `session.tsx` passa `puff` come `SharedValue<number>` (tipo allineato).
+- **Non toccati** (restano SVG, statici, non crashano): `CigaretteIcon.tsx` (griglia picker), stelle sfondo `index.tsx`, icona Google, `DarkBg`. `package.json` (Skia 2.2.12 già presente, no ri-build per le dep). SVG originale Poof solo in git history come riferimento geometria.
 
 ## 🚧 TODO
-RevenueCat · Noit customization · Streak freeze (Pro) · Milestone celebration UI · Share card 9:16 · Push notif server-side (Edge Function) · `delete_own_auth_user()` Edge Function · Privacy policy URL · Web polish · IT translations · Asset food popolari mancanti.
+- **🔴 Validare Poof-Skia su device reale (Step 6)** — build preview Android + verificare in ordine: (1) **app NON crasha più** dove crashava (= obiettivo vero della migrazione), (2) fedeltà visiva vs SVG, (3) **aura** (geometria RadialGradient approssimata → probabile ritaratura raggio/posizione), (4) **clipping fumo** ai bordi canvas (Skia clippa, SVG no — wisp in alto potrebbero tagliarsi), (5) **mini Poof in liste** (history/insights) fluidità con tante righe. Riportare scostamenti → fix mirati. Skia è il primo consumatore reale nel progetto → il build è il vero banco di prova del link nativo.
+- RevenueCat · customizzazione Poof · streak freeze (Pro) · milestone celebration UI · share card 9:16 · push server-side (Edge Function) · `delete_own_auth_user()` Edge Function · privacy policy URL `poof.app` · traduzioni IT · validare flusso sessione su device reale · asset `cigarette-kit/` PNG non usati (resa: SVG inline) · `daily_moods` mantenuta (mood generico ≠ craving) · **`expo-av` ora dep orfana** (rimasta in `package.json` dopo cancellazione `audio-manager.ts`) — rimuovibile · migration legacy `schema.sql`/`fase3` archiviabili una volta che nessun DB usa più lo schema Noit.

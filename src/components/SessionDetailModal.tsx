@@ -2,17 +2,18 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { NoitMini, noitVariantForMood } from '@/components/NoitMini';
-import { PurpleBg } from '@/components/PurpleBg';
+import { PoofMini, poofVariantForIntensity, emberForIntensity } from '@/components/PoofMini';
+import { DarkBg } from '@/components/DarkBg';
 import { formatDuration } from '@/lib/format';
+import { palette } from '@/lib/theme';
 import type { Session } from '@/types';
 
-const MOOD_LABEL: Record<number, string> = {
-  1: 'Hard',
-  2: 'Low',
-  3: 'OK',
-  4: 'Good',
-  5: 'Great',
+const INTENSITY_LABEL: Record<number, string> = {
+  1: 'Faint',
+  2: 'Mild',
+  3: 'Moderate',
+  4: 'Strong',
+  5: 'Intense',
 };
 
 export interface SessionDetailModalProps {
@@ -37,12 +38,13 @@ export function SessionDetailModal({ session, visible, onClose }: SessionDetailM
   });
   const timeStr = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const isBreathe = session.mode === 'breathe';
-  const delta = session.mood_after - session.mood_before;
+  // Lower intensity after = relief. drop > 0 means the craving eased.
+  const drop = session.intensity_before - session.intensity_after;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#6A4AAC', overflow: 'hidden' }}>
-        <PurpleBg />
+      <View style={{ flex: 1, backgroundColor: palette.bgPrimary, overflow: 'hidden' }}>
+        <DarkBg />
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 40 }}
@@ -63,7 +65,7 @@ export function SessionDetailModal({ session, visible, onClose }: SessionDetailM
             </Pressable>
             <View style={styles.modeChip}>
               <Text style={styles.modeChipText}>
-                {isBreathe ? '🌬️ Breathe session' : '💬 Feed session'}
+                {isBreathe ? '🌬️ Breathe session' : '💬 Chat session'}
               </Text>
             </View>
             <Text style={styles.dateLine}>{dateStr}</Text>
@@ -74,38 +76,38 @@ export function SessionDetailModal({ session, visible, onClose }: SessionDetailM
           <View style={styles.card}>
             {/* Food / title */}
             <Text style={styles.title}>
-              {session.food || (isBreathe ? 'Breathing session' : 'Talked with Noit')}
+              {session.cigarette_type || (isBreathe ? 'Breathing session' : 'Talked with Poof')}
             </Text>
 
-            {/* Mood before → after row */}
+            {/* Intensity before → after row */}
             <View style={styles.moodRow}>
               <View style={styles.moodSlot}>
                 <Text style={styles.moodLabel}>Before</Text>
-                <NoitMini state={noitVariantForMood(session.mood_before)} size={56} />
-                <Text style={styles.moodValue}>{MOOD_LABEL[session.mood_before] ?? '—'}</Text>
+                <PoofMini state={poofVariantForIntensity(session.intensity_before)} ember={emberForIntensity(session.intensity_before)} size={56} />
+                <Text style={styles.moodValue}>{INTENSITY_LABEL[session.intensity_before] ?? '—'}</Text>
               </View>
 
               <View style={styles.moodArrow}>
                 <Svg width={28} height={20} viewBox="0 0 28 20" fill="none">
                   <Path
                     d="M2 10 L24 10 M18 4 L24 10 L18 16"
-                    stroke="#7B5BA9"
+                    stroke={palette.gold}
                     strokeWidth={2.5}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                 </Svg>
-                {delta !== 0 && (
-                  <Text style={[styles.deltaText, delta > 0 ? styles.deltaUp : styles.deltaDown]}>
-                    {delta > 0 ? `+${delta}` : delta}
+                {drop !== 0 && (
+                  <Text style={[styles.deltaText, drop > 0 ? styles.deltaUp : styles.deltaDown]}>
+                    {drop > 0 ? `-${drop}` : `+${-drop}`}
                   </Text>
                 )}
               </View>
 
               <View style={styles.moodSlot}>
                 <Text style={styles.moodLabel}>After</Text>
-                <NoitMini state={noitVariantForMood(session.mood_after)} size={56} />
-                <Text style={styles.moodValue}>{MOOD_LABEL[session.mood_after] ?? '—'}</Text>
+                <PoofMini state={poofVariantForIntensity(session.intensity_after)} ember={emberForIntensity(session.intensity_after)} size={56} />
+                <Text style={styles.moodValue}>{INTENSITY_LABEL[session.intensity_after] ?? '—'}</Text>
               </View>
             </View>
 
@@ -117,14 +119,14 @@ export function SessionDetailModal({ session, visible, onClose }: SessionDetailM
               </View>
               <View style={styles.statCard}>
                 <Text style={styles.statVal}>
-                  {delta > 0 ? `+${delta}` : delta === 0 ? '—' : delta}
+                  {drop > 0 ? `-${drop}` : drop === 0 ? '—' : `+${-drop}`}
                 </Text>
-                <Text style={styles.statLbl}>Mood shift</Text>
+                <Text style={styles.statLbl}>Craving shift</Text>
               </View>
             </View>
 
             {/* Recap */}
-            <Text style={styles.section}>Noit's recap</Text>
+            <Text style={styles.section}>Poof's recap</Text>
             <View style={styles.recapBox}>
               <Text style={styles.recapText}>
                 {session.recap_text || 'No recap was generated for this session.'}
@@ -189,7 +191,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#2B1A52',
+    color: palette.textOnCard,
     textAlign: 'center',
     textTransform: 'capitalize',
   },
@@ -198,7 +200,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 22,
-    backgroundColor: 'rgba(123,91,169,0.06)',
+    backgroundColor: 'rgba(168,136,40,0.07)',
     borderRadius: 18,
     paddingVertical: 16,
     paddingHorizontal: 12,
@@ -207,11 +209,11 @@ const styles = StyleSheet.create({
   moodLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: 'rgba(43,26,82,0.5)',
+    color: 'rgba(44,30,12,0.5)',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
-  moodValue: { fontSize: 14, fontWeight: '700', color: '#2B1A52' },
+  moodValue: { fontSize: 14, fontWeight: '700', color: palette.textOnCard },
   moodArrow: { alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   deltaText: { fontSize: 13, fontWeight: '700' },
   deltaUp: { color: '#1A6B44' },
@@ -219,44 +221,29 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   statCard: {
     flex: 1,
-    backgroundColor: 'rgba(123,91,169,0.06)',
+    backgroundColor: 'rgba(168,136,40,0.07)',
     borderRadius: 16,
     paddingVertical: 14,
     alignItems: 'center',
     gap: 3,
   },
-  statVal: { fontSize: 20, fontWeight: '700', color: '#2B1A52' },
-  statLbl: { fontSize: 11, color: 'rgba(43,26,82,0.55)', fontWeight: '500' },
+  statVal: { fontSize: 20, fontWeight: '700', color: palette.textOnCard },
+  statLbl: { fontSize: 11, color: 'rgba(44,30,12,0.55)', fontWeight: '500' },
   section: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#5C3E9C',
+    color: palette.goldDark,
     letterSpacing: 1.4,
     textTransform: 'uppercase',
     marginTop: 22,
     marginBottom: 10,
   },
   recapBox: {
-    backgroundColor: 'rgba(123,91,169,0.08)',
+    backgroundColor: 'rgba(168,136,40,0.09)',
     borderWidth: 1,
-    borderColor: 'rgba(123,91,169,0.18)',
+    borderColor: 'rgba(168,136,40,0.2)',
     borderRadius: 18,
     padding: 16,
   },
-  recapText: { fontSize: 14, lineHeight: 22, color: '#2B1A52' },
-  convo: { gap: 8 },
-  bubble: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, maxWidth: '85%' },
-  bubbleUser: {
-    alignSelf: 'flex-end',
-    backgroundColor: '#7B5BA9',
-    borderBottomRightRadius: 4,
-  },
-  bubbleNoit: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(123,91,169,0.1)',
-    borderBottomLeftRadius: 4,
-  },
-  bubbleText: { fontSize: 14, lineHeight: 20 },
-  bubbleTextUser: { color: 'white' },
-  bubbleTextNoit: { color: '#2B1A52' },
+  recapText: { fontSize: 14, lineHeight: 22, color: palette.textOnCard },
 });

@@ -9,7 +9,7 @@ import 'tsx/cjs';
 import Env from './env';
 
 const EXPO_ACCOUNT_OWNER = 'praticantisokagakkai';
-const EAS_PROJECT_ID = 'c3a711e8-1d8a-496d-9db3-4a2139c6c322';
+const EAS_PROJECT_ID = '1b4466d1-c228-4ca8-b966-098a575a6e00';
 
 const appIconBadgeConfig: AppIconBadgeConfig = {
   enabled: Env.EXPO_PUBLIC_APP_ENV !== 'production',
@@ -33,13 +33,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   description: `${Env.EXPO_PUBLIC_NAME} Mobile App`,
   owner: EXPO_ACCOUNT_OWNER,
   scheme: Env.EXPO_PUBLIC_SCHEME,
-  slug: 'cartomanzia',
+  slug: 'poof-app',
   version: Env.EXPO_PUBLIC_VERSION.toString(),
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   newArchEnabled: true,
+  // EAS Update (OTA): push JS/asset-only updates without a new store build.
+  // The build's `channel` (set per-profile in eas.json) maps to an update branch.
+  runtimeVersion: { policy: 'appVersion' },
   updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
     fallbackToCacheTimeout: 0,
   },
   assetBundlePatterns: ['**/*'],
@@ -56,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#1A1A2E',
+      backgroundColor: '#16100A',
     },
     package: Env.EXPO_PUBLIC_PACKAGE,
   },
@@ -68,9 +72,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#1A1A2E',
+        backgroundColor: '#16100A',
         image: './assets/splash.png',
-        imageWidth: 150,
+        imageWidth: 200,
       },
     ],
     [
@@ -114,6 +118,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-localization',
     'expo-router',
     'expo-video',
+    '@react-native-google-signin/google-signin',
     ['app-icon-badge', appIconBadgeConfig],
     ['react-native-edge-to-edge'],
   ],

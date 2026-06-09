@@ -3,11 +3,12 @@ import React, { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import { Noit } from '@/components/Noit';
-import { PurpleBg } from '@/components/PurpleBg';
+import { Poof } from '@/components/Poof';
+import { DarkBg } from '@/components/DarkBg';
 import { TabBar } from '@/components/TabBar';
-import { TodayMoodDisplay } from '@/components/TodayMoodDisplay';
+import { TodayIntensityDisplay } from '@/components/TodayIntensityDisplay';
 import { useAuthStore } from '@/lib/auth-store';
+import { palette } from '@/lib/theme';
 import { formatDuration } from '@/lib/format';
 import {
   useRecentSessions,
@@ -20,18 +21,19 @@ import type { Session } from '@/types';
 
 const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
-function chipForMood(after: number | null) {
+// Lower craving intensity after a session is the good outcome.
+function chipForIntensity(after: number | null) {
   if (after === null) return { bg: '#FFF5E6', color: '#7A5010', label: 'Mixed' };
-  if (after >= 4) return { bg: '#E6FAF0', color: '#1A6B44', label: 'Good' };
-  if (after >= 3) return { bg: '#FFF5E6', color: '#7A5010', label: 'Mixed' };
-  return { bg: '#FFE6F0', color: '#8A1840', label: 'Hard' };
+  if (after <= 2) return { bg: '#E6FAF0', color: '#1A6B44', label: 'Eased' };
+  if (after === 3) return { bg: '#FFF5E6', color: '#7A5010', label: 'Mixed' };
+  return { bg: '#FFE6F0', color: '#8A1840', label: 'Strong' };
 }
 
-function moodLabel(m: number | null | undefined) {
+function intensityLabel(m: number | null | undefined) {
   if (!m) return '—';
-  if (m >= 4) return 'Good';
-  if (m === 3) return 'OK';
-  return 'Low';
+  if (m <= 2) return 'Low';
+  if (m === 3) return 'Mid';
+  return 'High';
 }
 
 // All PulseCard instances share the exact same sharedScale — perfectly in sync
@@ -70,15 +72,15 @@ export default function HomeScreen() {
   })();
 
   const totalSessions = recent.length;
-  const avgMoodNum = recent.length
-    ? Math.round(recent.reduce((acc, s) => acc + (s.mood_after ?? 0), 0) / recent.length)
+  const avgIntensityNum = recent.length
+    ? Math.round(recent.reduce((acc, s) => acc + (s.intensity_after ?? 0), 0) / recent.length)
     : null;
 
   const weekHeights = computeWeekHeights(recent);
 
   return (
     <View style={styles.screen}>
-      <PurpleBg />
+      <DarkBg />
 
       <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
         {/* Header */}
@@ -100,7 +102,7 @@ export default function HomeScreen() {
                 {todaySession ? 'Session done ✓' : 'Ready for your\ndaily session?'}
               </Text>
               <Text style={styles.ciSub}>
-                {todaySession ? 'Tap to start another' : '~10 min · Noit is waiting'}
+                {todaySession ? 'Tap to start another' : '~10 min · Poof is here'}
               </Text>
               <View style={styles.ciBtn}>
                 <Text style={styles.ciBtnText}>
@@ -108,13 +110,15 @@ export default function HomeScreen() {
                 </Text>
               </View>
             </View>
-            <Noit state={todaySession ? 'happy' : 'idle'} size={88} glow={false} />
+            <View style={styles.ciMascot}>
+              <Poof state={todaySession ? 'happy' : 'idle'} size={64} glow={false} />
+            </View>
           </Pressable>
         </PulseCard>
 
-        {/* Last session's mood — read-only display */}
+        {/* Last session's intensity — read-only display */}
         <PulseCard style={styles.moodCheckinWrap}>
-          <TodayMoodDisplay />
+          <TodayIntensityDisplay />
         </PulseCard>
 
         {/* Streak cards — pulse */}
@@ -125,12 +129,12 @@ export default function HomeScreen() {
             <Text style={styles.sl}>Day streak</Text>
           </PulseCard>
           <PulseCard style={styles.streakCard}>
-            <Text style={[styles.sv, { color: '#5C3E9C' }]}>{totalSessions}</Text>
+            <Text style={[styles.sv, { color: palette.goldDark }]}>{totalSessions}</Text>
             <Text style={styles.sl}>Sessions total</Text>
           </PulseCard>
           <PulseCard style={styles.streakCard}>
-            <Text style={[styles.sv, { fontSize: 20 }]}>{moodLabel(avgMoodNum)}</Text>
-            <Text style={styles.sl}>Avg. mood</Text>
+            <Text style={[styles.sv, { fontSize: 20 }]}>{intensityLabel(avgIntensityNum)}</Text>
+            <Text style={styles.sl}>Avg. craving</Text>
           </PulseCard>
         </View>
 
@@ -144,11 +148,11 @@ export default function HomeScreen() {
               return (
                 <View key={d} style={styles.wd}>
                   {h === 0 ? (
-                    <View style={[styles.wb, { height: 20, backgroundColor: 'rgba(92,62,156,0.22)' }]} />
+                    <View style={[styles.wb, { height: 20, backgroundColor: 'rgba(168,136,40,0.25)' }]} />
                   ) : (
-                    <View style={[styles.wb, { height: Math.max(h, 10), backgroundColor: '#5C3E9C' }]} />
+                    <View style={[styles.wb, { height: Math.max(h, 10), backgroundColor: palette.gold }]} />
                   )}
-                  <Text style={[styles.wl, isNow && { color: '#5C3E9C', fontWeight: '700' }]}>{d}</Text>
+                  <Text style={[styles.wl, isNow && { color: palette.goldDark, fontWeight: '700' }]}>{d}</Text>
                 </View>
               );
             })}
@@ -162,7 +166,7 @@ export default function HomeScreen() {
             const d = new Date(s.created_at);
             const day = d.getDate();
             const lbl = d.toLocaleDateString('en-US', { weekday: 'short' });
-            const cs = chipForMood(s.mood_after ?? null);
+            const cs = chipForIntensity(s.intensity_after ?? null);
             return (
               <View key={s.id} style={[styles.moodItem, i > 0 && styles.moodItemBorder]}>
                 <View style={styles.md}>
@@ -170,7 +174,7 @@ export default function HomeScreen() {
                   <Text style={styles.mdL}>{lbl}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.mt}>{s.food || (s.mode === 'breathe' ? 'Breathing session' : 'Talked with Noit')}</Text>
+                  <Text style={styles.mt}>{s.cigarette_type || (s.mode === 'breathe' ? 'Breathing session' : 'Talked with Poof')}</Text>
                   <Text style={styles.mn} numberOfLines={2}>
                     {s.recap_text || `${formatDuration(s.duration)} · ${s.mode}`}
                   </Text>
@@ -183,7 +187,7 @@ export default function HomeScreen() {
           })}
           {recent.length === 0 && (
             <Text style={styles.emptyText}>
-              No sessions yet — tap "Start session" to begin your journey with Noit 🌊
+              No sessions yet — tap "Start session" the next time a craving hits 💨
             </Text>
           )}
         </PulseCard>
@@ -212,13 +216,13 @@ function computeWeekHeights(sessions: Session[]): number[] {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#6A4AAC', overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: palette.bgPrimary, overflow: 'hidden' },
   scroll: { flex: 1 },
   header: { paddingHorizontal: 22, paddingTop: 60, paddingBottom: 14 },
-  dateStr: { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.52)' },
+  dateStr: { fontSize: 13, fontWeight: '500', color: 'rgba(245,238,216,0.55)' },
   greet: { fontSize: 27, fontWeight: '700', color: 'white', marginTop: 3 },
   secTitle: {
-    fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.42)',
+    fontSize: 12, fontWeight: '600', color: 'rgba(245,238,216,0.42)',
     letterSpacing: 1.5, textTransform: 'uppercase',
     paddingHorizontal: 22, paddingTop: 20, paddingBottom: 10,
   },
@@ -231,17 +235,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2, shadowRadius: 40, elevation: 8,
   },
   ciLeft: { flex: 1 },
+  ciMascot: { width: 70, height: 150, alignItems: 'center', justifyContent: 'center' },
   ciTag: {
-    backgroundColor: 'rgba(123,91,169,0.1)', borderRadius: 10,
+    backgroundColor: 'rgba(168,136,40,0.1)', borderRadius: 10,
     paddingVertical: 3, paddingHorizontal: 10, alignSelf: 'flex-start',
   },
-  ciTagText: { fontSize: 11, fontWeight: '600', color: '#7B5BA9', letterSpacing: 1, textTransform: 'uppercase' },
-  ciTitle: { fontSize: 20, fontWeight: '700', color: '#2B1A52', marginTop: 8, lineHeight: 24 },
-  ciSub: { fontSize: 13, color: 'rgba(43,26,82,0.52)', marginTop: 4 },
+  ciTagText: { fontSize: 11, fontWeight: '600', color: '#A88828', letterSpacing: 1, textTransform: 'uppercase' },
+  ciTitle: { fontSize: 20, fontWeight: '700', color: '#2C1E0C', marginTop: 8, lineHeight: 24 },
+  ciSub: { fontSize: 13, color: 'rgba(44,30,12,0.52)', marginTop: 4 },
   ciBtn: {
-    backgroundColor: '#7B5BA9', borderRadius: 14,
+    backgroundColor: '#A88828', borderRadius: 14,
     paddingVertical: 10, paddingHorizontal: 16, marginTop: 14, alignSelf: 'flex-start',
-    shadowColor: '#7B5BA9', shadowOffset: { width: 0, height: 6 },
+    shadowColor: '#A88828', shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35, shadowRadius: 20, elevation: 6,
   },
   ciBtnText: { color: 'white', fontSize: 14, fontWeight: '700' },
@@ -251,14 +256,14 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)',
     borderRadius: 20, paddingVertical: 16, paddingHorizontal: 14, gap: 4,
   },
-  sv: { fontSize: 28, fontWeight: '700', color: '#2B1A52', lineHeight: 30 },
-  sl: { fontSize: 12, color: 'rgba(43,26,82,0.52)', fontWeight: '500' },
+  sv: { fontSize: 28, fontWeight: '700', color: '#2C1E0C', lineHeight: 30 },
+  sl: { fontSize: 12, color: 'rgba(44,30,12,0.52)', fontWeight: '500' },
   moodCheckinWrap: { marginHorizontal: 18, marginTop: 12, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
   weekCard: { marginHorizontal: 18, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 20, paddingVertical: 14, paddingHorizontal: 14 },
   weekRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   wd: { flex: 1, alignItems: 'center', gap: 5 },
   wb: { width: '100%', borderRadius: 5 },
-  wl: { fontSize: 10, fontWeight: '600', color: 'rgba(43,26,82,0.4)' },
+  wl: { fontSize: 10, fontWeight: '600', color: 'rgba(44,30,12,0.4)' },
   moodList: { paddingHorizontal: 18, gap: 9 },
   recentCard: {
     marginHorizontal: 18,
@@ -273,19 +278,19 @@ const styles = StyleSheet.create({
   },
   moodItemBorder: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(43,26,82,0.06)',
+    borderTopColor: 'rgba(44,30,12,0.06)',
   },
   md: {
     width: 38, height: 38, borderRadius: 12,
-    backgroundColor: 'rgba(92,62,156,0.1)',
+    backgroundColor: 'rgba(168,136,40,0.1)',
     alignItems: 'center', justifyContent: 'center',
   },
-  mdN: { fontSize: 15, fontWeight: '700', color: '#5C3E9C', lineHeight: 16 },
-  mdL: { fontSize: 9, fontWeight: '600', color: 'rgba(92,62,156,0.6)', textTransform: 'uppercase' },
-  mt: { fontSize: 14, fontWeight: '600', color: '#2B1A52' },
-  mn: { fontSize: 12, color: 'rgba(43,26,82,0.52)', marginTop: 2, lineHeight: 16 },
+  mdN: { fontSize: 15, fontWeight: '700', color: '#A88828', lineHeight: 16 },
+  mdL: { fontSize: 9, fontWeight: '600', color: 'rgba(168,136,40,0.6)', textTransform: 'uppercase' },
+  mt: { fontSize: 14, fontWeight: '600', color: '#2C1E0C' },
+  mn: { fontSize: 12, color: 'rgba(44,30,12,0.52)', marginTop: 2, lineHeight: 16 },
   chip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10 },
   chipText: { fontSize: 11, fontWeight: '600' },
   emptyCard: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 18, padding: 22, alignItems: 'center' },
-  emptyText: { color: 'rgba(43,26,82,0.6)', fontSize: 13.5, textAlign: 'center', lineHeight: 20 },
+  emptyText: { color: 'rgba(44,30,12,0.6)', fontSize: 13.5, textAlign: 'center', lineHeight: 20 },
 });
